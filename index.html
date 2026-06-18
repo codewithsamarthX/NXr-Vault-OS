@@ -1,0 +1,3001 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NXr Vault — Personal Media Operating System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,300;1,9..144,400;1,9..144,500&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08080a;
+    --bg-2: #0c0c0f;
+    --surface: rgba(255,255,255,0.025);
+    --surface-2: rgba(255,255,255,0.04);
+    --surface-hover: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.06);
+    --border-strong: rgba(255,255,255,0.1);
+    --accent: #ef4444;
+    --accent-dim: #dc2626;
+    --accent-soft: rgba(239,68,68,0.1);
+    --text: #fafafa;
+    --text-2: #a1a1aa;
+    --text-3: #71717a;
+    --text-4: #52525b;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --info: #3b82f6;
+    --purple: #a855f7;
+  }
+  * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #140808 0%, #050505 60%, #000 100%);
+    color: var(--text);
+    overflow: hidden;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  .font-serif { font-family: 'Fraunces', Georgia, serif; font-feature-settings: 'ss01'; }
+  .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid var(--border);
+  }
+  .glass-2 {
+    background: rgba(8, 8, 10, 0.8);
+    backdrop-filter: blur(40px) saturate(160%);
+    -webkit-backdrop-filter: blur(40px) saturate(160%);
+    border: 1px solid var(--border);
+  }
+  .glass-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .glass-item:hover {
+    background: var(--surface-hover);
+    border-color: rgba(239, 68, 68, 0.25);
+    transform: translateY(-1px);
+  }
+  .glass-item.selected {
+    background: var(--accent-soft);
+    border-color: rgba(239, 68, 68, 0.45);
+  }
+  
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(239,68,68,0.5); }
+  .scroll-x::-webkit-scrollbar { display: none; }
+  .scroll-x { scrollbar-width: none; }
+  
+  .nav-item { position: relative; transition: background 0.15s ease, color 0.15s ease; }
+  .nav-item:hover { background: var(--surface-hover); }
+  .nav-item.active { background: var(--accent-soft); color: var(--text); }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 2px; height: 18px; background: var(--accent); border-radius: 0 2px 2px 0;
+  }
+  .nav-item.active .nav-icon { color: var(--accent); }
+  
+  .poster { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .poster:hover { transform: translateY(-3px); }
+  .poster-img { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .poster:hover .poster-img { transform: scale(1.04); }
+  .poster-overlay { opacity: 0; transition: opacity 0.25s ease; }
+  .poster:hover .poster-overlay { opacity: 1; }
+  
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.92); }
+  }
+  .live-dot { animation: pulse-soft 2.2s ease-in-out infinite; }
+  
+  .ambient {
+    position: fixed; pointer-events: none; z-index: 0;
+    border-radius: 50%; filter: blur(80px);
+  }
+  .ambient-1 { top: -250px; right: -200px; width: 700px; height: 700px; background: radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%); }
+  .ambient-2 { bottom: -350px; left: 15%; width: 900px; height: 900px; background: radial-gradient(circle, rgba(239,68,68,0.04) 0%, transparent 70%); }
+  
+  .view { display: none; }
+  .view.active { display: block; animation: viewIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes viewIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .search-overlay, .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    z-index: 100; display: none; align-items: center; justify-content: center;
+    padding: 2rem;
+  }
+  .search-overlay { align-items: flex-start; padding-top: 12vh; }
+  .search-overlay.active, .modal-overlay.active { display: flex; animation: viewIn 0.2s ease; }
+  
+  .btn-primary {
+    background: var(--accent); color: white;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .btn-primary:hover { background: var(--accent-dim); }
+  .btn-ghost {
+    background: var(--surface); border: 1px solid var(--border);
+    transition: all 0.15s ease;
+  }
+  .btn-ghost:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  
+  .player-overlay {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(0,0,0,0.98); backdrop-filter: blur(24px);
+    display: none; flex-direction: column;
+  }
+  .player-overlay.active { display: flex; animation: viewIn 0.25s ease; }
+
+  .music-player {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 80;
+    background: rgba(8, 8, 10, 0.95);
+    backdrop-filter: blur(40px) saturate(160%);
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+  .music-player.active { display: block; animation: viewIn 0.3s ease; }
+
+  .context-menu {
+    position: fixed; z-index: 200;
+    background: rgba(20, 20, 24, 0.95);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--border-strong);
+    border-radius: 0.75rem;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    padding: 0.25rem;
+    min-width: 220px;
+    display: none;
+  }
+  .context-menu.active { display: block; animation: viewIn 0.1s ease; }
+  .ctx-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.85rem;
+    font-size: 12.5px;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .ctx-item:hover { background: var(--surface-hover); }
+  .ctx-item.danger { color: var(--accent); }
+  .ctx-item.danger:hover { background: var(--accent-soft); }
+  .ctx-sep { height: 1px; background: var(--border); margin: 0.25rem 0.5rem; }
+  
+  .drop-zone-active {
+    background: var(--accent-soft) !important;
+    border: 2px dashed var(--accent) !important;
+  }
+
+  input[type="range"].media-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+    cursor: pointer;
+    outline: none;
+  }
+  input[type="range"].media-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    border: none;
+    box-shadow: 0 0 8px rgba(239,68,68,0.5);
+  }
+  input[type="range"].media-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    border: none;
+  }
+  input[type="range"].media-slider:hover::-webkit-slider-thumb {
+    transform: scale(1.2);
+    transition: transform 0.15s;
+  }
+
+  .visualizer-bar {
+    width: 3px;
+    background: linear-gradient(to top, var(--accent), #f87171);
+    border-radius: 2px;
+    animation: bounce 0.8s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { height: 4px; }
+    50% { height: 24px; }
+  }
+  
+  .toggle { position: relative; width: 36px; height: 20px; display: inline-block; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    transition: 0.2s;
+    cursor: pointer;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+  .progress-ring {
+    transform: rotate(-90deg);
+    transition: stroke-dashoffset 0.3s;
+  }
+  
+  .kbd-shortcut {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: var(--text-3);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 100px;
+    right: 24px;
+    z-index: 300;
+    background: rgba(20, 20, 24, 0.95);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--border-strong);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 13px;
+    max-width: 360px;
+    animation: viewIn 0.25s ease;
+  }
+  .toast.active { display: flex; }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--accent); }
+  .toast.info { border-left: 3px solid var(--info); }
+  
+  @media (max-width: 1024px) {
+    .sidebar { position: fixed; left: -280px; top: 0; bottom: 0; z-index: 50; transition: left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .sidebar.open { left: 0; }
+    .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40; display: none; }
+    .sidebar-overlay.active { display: block; }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+  
+  .noise {
+    position: absolute; inset: 0; opacity: 0.025; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .text-balance { text-wrap: balance; }
+  .icon { stroke-width: 1.5; }
+  
+  .equalizer-bar {
+    display: inline-block;
+    width: 3px;
+    background: var(--accent);
+    margin: 0 1px;
+    border-radius: 2px;
+    animation: eq 1s ease-in-out infinite;
+  }
+  @keyframes eq {
+    0%, 100% { height: 6px; }
+    50% { height: 20px; }
+  }
+  
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  
+  .stat-card {
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(239,68,68,0.3);
+  }
+  
+  .queue-item {
+    transition: all 0.15s ease;
+  }
+  .queue-item:hover {
+    background: var(--surface-hover);
+  }
+  .queue-item.playing {
+    background: var(--accent-soft);
+    border-left: 2px solid var(--accent);
+  }
+</style>
+</head>
+<body class="select-none">
+
+<div class="ambient ambient-1"></div>
+<div class="ambient ambient-2"></div>
+
+<div class="flex h-screen relative z-10">
+  
+  <!-- SIDEBAR -->
+  <aside class="sidebar w-[260px] flex-shrink-0 h-screen flex flex-col glass-2 border-r border-[var(--border)]">
+    <div class="px-5 py-5 border-b border-[var(--border)] flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="relative w-9 h-9 rounded-md bg-[var(--accent)] flex items-center justify-center overflow-hidden">
+          <svg viewBox="0 0 24 24" fill="none" class="w-5 h-5 text-white">
+            <path d="M5 4h14v3H5z" fill="currentColor"/>
+            <path d="M5 9h14v3H5z" fill="currentColor" opacity="0.7"/>
+            <path d="M5 14h14v3H5z" fill="currentColor" opacity="0.4"/>
+            <path d="M5 19h9v1.5H5z" fill="currentColor" opacity="0.25"/>
+          </svg>
+        </div>
+        <div>
+          <div class="text-[15px] font-semibold tracking-tight leading-none">NXr Vault</div>
+          <div class="text-[10px] text-[var(--text-3)] font-mono mt-1 tracking-wider">V5.0 · KERNEL Matrix</div>
+        </div>
+      </div>
+      <button id="sidebar-close" class="lg:hidden text-[var(--text-3)] hover:text-white">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    
+    <nav class="flex-1 overflow-y-auto py-4">
+      <div class="px-5 mb-2"><div class="text-[10px] uppercase tracking-[0.15em] text-[var(--text-4)] font-mono">Core System</div></div>
+      <a href="#" class="nav-item active flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-view="dashboard">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Core Dashboard</span>
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-view="explorer">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+        <span>ZFS File Pool</span>
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-view="media">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="1"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="3" y1="8" x2="7" y2="8"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="3" y1="16" x2="7" y2="16"/><line x1="17" y1="8" x2="21" y2="8"/><line x1="17" y1="12" x2="21" y2="12"/><line x1="17" y1="16" x2="21" y2="16"/></svg>
+        <span>Media Matrix</span>
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-view="audio">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Audio Vault</span>
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-view="pipelines">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span>Ingestion Pipelines</span>
+        <span class="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--accent)] live-dot"></span>
+      </a>
+      
+      <div class="px-5 mt-6 mb-2"><div class="text-[10px] uppercase tracking-[0.15em] text-[var(--text-4)] font-mono">ZFS Volume Tree</div></div>
+      <div class="px-3 space-y-0.5" id="sidebar-tree-container"></div>
+      
+      <div class="px-5 mt-6 mb-2"><div class="text-[10px] uppercase tracking-[0.15em] text-[var(--text-4)] font-mono">Filters</div></div>
+      <a href="#" class="nav-item flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-filter="favorite">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-4.5-9.5-9.5C1 8 3 4 7 4c2 0 3.5 1 5 3 1.5-2 3-3 5-3 4 0 6 4 4.5 7.5C19 16.5 12 21 12 21z"/></svg>
+        <span>Vault Favorites</span>
+      </a>
+      <a href="#" class="nav-item flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-filter="recent">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Recent Ingested</span>
+      </a>
+      
+      <div class="px-5 mt-6 mb-2"><div class="text-[10px] uppercase tracking-[0.15em] text-[var(--text-4)] font-mono">System</div></div>
+      <a href="#" class="nav-item flex items-center gap-3 px-5 py-2.5 text-[13.5px] text-[var(--text-2)]" data-view="settings">
+        <svg class="nav-icon w-[18px] h-[18px] text-[var(--text-3)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Kernel Settings</span>
+      </a>
+    </nav>
+    
+    <div class="p-3 border-t border-[var(--border)]">
+      <div class="glass rounded-lg p-3">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--success)] live-dot"></span>
+            <span class="text-[11px] font-mono text-[var(--text-2)]">nas-01.local</span>
+          </div>
+          <span class="text-[10px] text-[var(--text-4)] font-mono" id="uptime-display">47d</span>
+        </div>
+        <div class="flex items-end justify-between mb-1.5">
+          <span class="text-[10px] text-[var(--text-4)] uppercase tracking-wider font-mono">CPU</span>
+          <span class="text-[11px] font-mono text-[var(--text-2)]" id="mini-cpu">18%</span>
+        </div>
+        <div class="h-1 bg-white/5 rounded-full overflow-hidden mb-2">
+          <div class="h-full bg-[var(--accent)]" id="mini-cpu-bar" style="width: 18%"></div>
+        </div>
+        <div class="flex items-end justify-between mb-1.5">
+          <span class="text-[10px] text-[var(--text-4)] uppercase tracking-wider font-mono">RAM</span>
+          <span class="text-[11px] font-mono text-[var(--text-2)]" id="mini-ram">42%</span>
+        </div>
+        <div class="h-1 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full bg-white/30" id="mini-ram-bar" style="width: 42%"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+  
+  <!-- MAIN -->
+  <main class="flex-1 flex flex-col min-w-0">
+    
+    <!-- TOP BAR -->
+    <header class="h-16 border-b border-[var(--border)] glass-2 flex items-center px-4 lg:px-6 gap-3 flex-shrink-0">
+      <button id="sidebar-toggle" class="lg:hidden text-[var(--text-2)] hover:text-white">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      
+      <button id="search-trigger" class="flex items-center gap-3 px-3 py-2 rounded-lg glass hover:bg-[var(--surface-hover)] transition-colors flex-1 max-w-md text-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 text-[var(--text-3)]"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="text-[13px] text-[var(--text-3)] flex-1">Search files, media, pipelines…</span>
+        <kbd class="hidden sm:block text-[10px] font-mono text-[var(--text-4)] border border-[var(--border)] rounded px-1.5 py-0.5">⌘K</kbd>
+      </button>
+      
+      <div class="flex-1"></div>
+      
+      <input type="file" id="file-input" multiple class="hidden">
+      <input type="file" id="folder-input" webkitdirectory multiple class="hidden">
+      
+      <button id="global-upload-btn" class="btn-primary px-3 py-2 rounded-lg text-[12.5px] flex items-center gap-2 font-medium">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span class="hidden sm:inline">Upload</span>
+      </button>
+      
+      <div class="hidden xl:flex items-center gap-4 text-[11px] font-mono text-[var(--text-3)] glass px-4 py-1.5 rounded-lg">
+        <div class="flex items-center gap-1.5">
+          <span class="w-1 h-1 rounded-full bg-[var(--accent)]"></span>
+          <span>CPU: <span class="text-white font-bold" id="hud-cpu">24%</span></span>
+        </div>
+        <div class="flex items-center gap-1.5 border-l border-[var(--border)] pl-3">
+          <span class="w-1 h-1 rounded-full bg-[var(--warning)]"></span>
+          <span>RAM: <span class="text-white font-bold" id="hud-ram">42%</span></span>
+        </div>
+        <div class="flex items-center gap-1.5 border-l border-[var(--border)] pl-3">
+          <span class="w-1 h-1 rounded-full bg-[var(--success)]"></span>
+          <span>IOPS: <span class="text-[var(--success)] font-bold">1.2 GB/s</span></span>
+        </div>
+      </div>
+      
+      <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-lg glass">
+        <span class="relative flex w-2 h-2">
+          <span class="absolute inset-0 rounded-full bg-[var(--success)] opacity-60 live-dot"></span>
+          <span class="relative w-2 h-2 rounded-full bg-[var(--success)]"></span>
+        </span>
+        <span class="text-[11.5px] font-mono text-[var(--text-2)]">GRID_ONLINE</span>
+      </div>
+      
+      <button id="notif-btn" class="relative p-2 rounded-lg hover:bg-[var(--surface-hover)] transition-colors text-[var(--text-2)]">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
+      </button>
+      
+      <button class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-lg hover:bg-[var(--surface-hover)] transition-colors">
+        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[var(--accent)] to-[#7f1d1d] flex items-center justify-center text-[11px] font-medium">A</div>
+        <div class="hidden sm:block text-left">
+          <div class="text-[12px] leading-none">admin_root</div>
+          <div class="text-[10px] text-[var(--text-4)] font-mono mt-0.5">UID: 0000</div>
+        </div>
+      </button>
+    </header>
+    
+    <!-- VIEWS -->
+    <div class="flex-1 overflow-y-auto pb-28" id="main-scroll">
+      
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+          
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+            <div class="lg:col-span-2 rounded-2xl glass-2 p-7 relative overflow-hidden">
+              <div class="noise"></div>
+              <div class="relative">
+                <div class="flex items-start justify-between mb-6">
+                  <div>
+                    <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-2">Distributed ZFS Pool Matrix</div>
+                    <h1 class="font-serif text-4xl lg:text-5xl leading-[1.05] text-balance">
+                      11.68 <span class="text-[var(--text-3)] text-2xl lg:text-3xl">/ 16.00 TB</span>
+                    </h1>
+                    <div class="mt-2 text-[12px] text-[var(--text-3)] font-mono">73% expended · 4.32 TB free</div>
+                  </div>
+                  <span class="text-[10px] font-mono text-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 rounded-md border border-[var(--accent-soft)] flex items-center gap-1.5">
+                    <span class="w-1 h-1 rounded-full bg-[var(--accent)] live-dot"></span>
+                    73% EXPENDED
+                  </span>
+                </div>
+                <div class="flex h-3 w-full bg-white/5 rounded-full overflow-hidden p-[2px] border border-white/5 mb-5">
+                  <div class="h-full bg-gradient-to-r from-[var(--accent)] to-[#f87171] rounded-full" style="width: 50%"></div>
+                  <div class="h-full bg-gradient-to-r from-[#f59e0b] to-[#fbbf24] rounded-full ml-[2px]" style="width: 15%"></div>
+                  <div class="h-full bg-gradient-to-r from-[#10b981] to-[#34d399] rounded-full ml-[2px]" style="width: 8%"></div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[12px] font-mono">
+                  <div class="stat-card bg-white/5 p-3 rounded-lg border border-[var(--border)]">
+                    <span class="inline-block w-2 h-2 rounded-full bg-[var(--accent)] mr-2"></span>
+                    <span class="text-[var(--text-3)]">Media Master:</span>
+                    <div class="text-white font-bold text-base mt-1">8.0 TB</div>
+                  </div>
+                  <div class="stat-card bg-white/5 p-3 rounded-lg border border-[var(--border)]">
+                    <span class="inline-block w-2 h-2 rounded-full bg-[var(--warning)] mr-2"></span>
+                    <span class="text-[var(--text-3)]">Anime Stack:</span>
+                    <div class="text-white font-bold text-base mt-1">2.4 TB</div>
+                  </div>
+                  <div class="stat-card bg-white/5 p-3 rounded-lg border border-[var(--border)]">
+                    <span class="inline-block w-2 h-2 rounded-full bg-[var(--success)] mr-2"></span>
+                    <span class="text-[var(--text-3)]">System Nodes:</span>
+                    <div class="text-white font-bold text-base mt-1">1.28 TB</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="rounded-2xl glass-2 p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)]">Live Telemetry</div>
+                  <span class="text-[10px] font-mono text-[var(--success)] flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[var(--success)] live-dot"></span>NOMINAL</span>
+                </div>
+                <div class="space-y-4">
+                  <div>
+                    <div class="flex items-baseline justify-between mb-1.5">
+                      <span class="text-[11px] text-[var(--text-3)] uppercase tracking-wider font-mono">CPU Load</span>
+                      <span class="text-[12px] font-mono text-white" id="dash-cpu-val">18.4%</span>
+                    </div>
+                    <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-8">
+                      <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(239,68,68,0.4)"/><stop offset="100%" stop-color="rgba(239,68,68,0)"/></linearGradient></defs>
+                      <path id="spark-cpu" d="M0,18 L10,16 L20,19 L30,14 L40,17 L50,12 L60,15 L70,11 L80,14 L90,10 L100,13 L100,24 L0,24 Z" fill="url(#g1)"></path>
+                      <path id="spark-cpu-line" d="M0,18 L10,16 L20,19 L30,14 L40,17 L50,12 L60,15 L70,11 L80,14 L90,10 L100,13" fill="none" stroke="var(--accent)" stroke-width="1.5"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="flex items-baseline justify-between mb-1.5">
+                      <span class="text-[11px] text-[var(--text-3)] uppercase tracking-wider font-mono">Memory</span>
+                      <span class="text-[12px] font-mono text-white" id="dash-ram-val">6.2 / 32 GB</span>
+                    </div>
+                    <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-8">
+                      <defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(255,255,255,0.2)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></linearGradient></defs>
+                      <path id="spark-ram" d="M0,15 L10,14 L20,16 L30,13 L40,15 L50,14 L60,16 L70,13 L80,15 L90,14 L100,15 L100,24 L0,24 Z" fill="url(#g2)"></path>
+                      <path id="spark-ram-line" d="M0,15 L10,14 L20,16 L30,13 L40,15 L50,14 L60,16 L70,13 L80,15 L90,14 L100,15" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="flex items-baseline justify-between mb-1.5">
+                      <span class="text-[11px] text-[var(--text-3)] uppercase tracking-wider font-mono">Network I/O</span>
+                      <span class="text-[12px] font-mono text-white" id="dash-net-val">142 MB/s</span>
+                    </div>
+                    <svg viewBox="0 0 100 24" preserveAspectRatio="none" class="w-full h-8">
+                      <defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(16,185,129,0.3)"/><stop offset="100%" stop-color="rgba(16,185,129,0)"/></linearGradient></defs>
+                      <path id="spark-net" d="M0,20 L10,8 L20,18 L30,10 L40,16 L50,6 L60,14 L70,9 L80,17 L90,11 L100,15 L100,24 L0,24 Z" fill="url(#g3)"></path>
+                      <path id="spark-net-line" d="M0,20 L10,8 L20,18 L30,10 L40,16 L50,6 L60,14 L70,9 L80,17 L90,11 L100,15" fill="none" stroke="var(--success)" stroke-width="1.5"></path>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Quick Stats -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="stat-card rounded-xl glass-2 p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-[var(--accent-soft)] flex items-center justify-center">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" class="w-5 h-5"><rect x="3" y="4" width="18" height="16" rx="1"/><line x1="7" y1="4" x2="7" y2="20"/></svg>
+                </div>
+                <span class="text-[10px] font-mono text-[var(--success)]">+12%</span>
+              </div>
+              <div class="text-2xl font-serif font-light">1,247</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-1 font-mono">Movies & Anime</div>
+            </div>
+            <div class="stat-card rounded-xl glass-2 p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-[var(--info)]/10 flex items-center justify-center">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="1.5" class="w-5 h-5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                </div>
+                <span class="text-[10px] font-mono text-[var(--success)]">+8%</span>
+              </div>
+              <div class="text-2xl font-serif font-light">3,412</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-1 font-mono">Audio Tracks</div>
+            </div>
+            <div class="stat-card rounded-xl glass-2 p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-[var(--success)]/10 flex items-center justify-center">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.5" class="w-5 h-5"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+                </div>
+                <span class="text-[10px] font-mono text-[var(--text-3)]">—</span>
+              </div>
+              <div class="text-2xl font-serif font-light">12,847</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-1 font-mono">Total Files</div>
+            </div>
+            <div class="stat-card rounded-xl glass-2 p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-lg bg-[var(--warning)]/10 flex items-center justify-center">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.5" class="w-5 h-5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                </div>
+                <span class="text-[10px] font-mono text-[var(--accent)] live-dot">2 ACTIVE</span>
+              </div>
+              <div class="text-2xl font-serif font-light">197 MB/s</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-1 font-mono">Pipeline Speed</div>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-10">
+            <div class="lg:col-span-2 rounded-2xl glass-2 p-6">
+              <div class="flex items-center justify-between mb-5">
+                <div>
+                  <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)]">Real-time</div>
+                  <div class="font-serif text-2xl mt-1">Active Transcode Streams</div>
+                </div>
+                <span class="text-[11px] font-mono text-[var(--text-3)]" id="active-streams-count">2 ACTIVE</span>
+              </div>
+              <div class="space-y-3" id="active-streams-list">
+                <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-[var(--border)]">
+                  <div class="flex items-center gap-4">
+                    <div class="w-2 h-2 rounded-full bg-[var(--accent)] live-dot"></div>
+                    <div>
+                      <div class="text-[13px] font-medium">Dune Part Two.mkv</div>
+                      <div class="text-[10px] font-mono text-[var(--text-3)]">Client: iPhone 15 Pro · 4K HDR → 1080p SDR</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[12px] font-mono text-white">12.4 Mbps</div>
+                    <div class="text-[10px] font-mono text-[var(--success)]">NVENC HEVC</div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-[var(--border)]">
+                  <div class="flex items-center gap-4">
+                    <div class="w-2 h-2 rounded-full bg-[var(--accent)] live-dot"></div>
+                    <div>
+                      <div class="text-[13px] font-medium">Oppenheimer.mkv</div>
+                      <div class="text-[10px] font-mono text-[var(--text-3)]">Client: Web Browser (Chrome) · Direct Stream</div>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[12px] font-mono text-white">80.0 Mbps</div>
+                    <div class="text-[10px] font-mono text-[var(--text-3)]">DIRECT</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl glass-2 p-6 flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)]">System Log</div>
+                <button id="btn-flush" class="text-[10px] font-mono text-[var(--text-3)] hover:text-[var(--warning)]">FLUSH VDEV</button>
+              </div>
+              <div class="bg-black/60 rounded-lg p-3 text-[10px] font-mono border border-[var(--border)] text-[var(--text-3)] flex-1 h-48 overflow-y-auto" id="kernel-console">
+                <div><span class="text-[var(--success)]">[sys_info]</span> Kernel IO structures operational.</div>
+                <div><span class="text-[var(--text-4)]">[12:04:22]</span> Awaiting array sequence commands.</div>
+              </div>
+              <button id="btn-scrub" class="mt-4 btn-ghost py-2 rounded-lg text-[11px] flex items-center justify-center gap-2 font-mono">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Run Integrity Scrub
+              </button>
+            </div>
+          </div>
+
+          <!-- Continue Watching -->
+          <section class="mb-10">
+            <div class="flex items-end justify-between mb-5">
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-1.5">Pick up where you left off</div>
+                <h2 class="font-serif text-2xl">Continue Watching</h2>
+              </div>
+            </div>
+            <div class="flex gap-4 overflow-x-auto scroll-x pb-2 -mx-4 px-4 lg:mx-0 lg:px-0" id="continue-watching"></div>
+          </section>
+
+          <!-- Recently Added -->
+          <section class="mb-10">
+            <div class="flex items-end justify-between mb-5">
+              <div>
+                <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-1.5">Last 7 days</div>
+                <h2 class="font-serif text-2xl">Recently Added</h2>
+              </div>
+            </div>
+            <div class="flex gap-4 overflow-x-auto scroll-x pb-2 -mx-4 px-4 lg:mx-0 lg:px-0" id="recently-added"></div>
+          </section>
+          
+        </div>
+      </section>
+      
+      <!-- EXPLORER -->
+      <section class="view" id="view-explorer">
+        <div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+          <div class="flex items-end justify-between mb-6 flex-wrap gap-4">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-1.5">Explorer</div>
+              <h1 class="font-serif text-4xl">ZFS File Pool</h1>
+            </div>
+          </div>
+          <div class="rounded-t-2xl glass-2 p-4 border-b border-[var(--border)]">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <div class="flex items-center gap-2 text-[12.5px] font-mono flex-wrap" id="explorer-breadcrumbs"></div>
+              <div class="flex items-center gap-2">
+                <button id="explorer-upload-btn" class="btn-primary px-3 py-1.5 rounded-lg text-[12px] flex items-center gap-2 font-mono">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload
+                </button>
+                <button id="explorer-download-btn" class="btn-ghost px-3 py-1.5 rounded-lg text-[12px] flex items-center gap-2 font-mono" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download
+                </button>
+                <button id="new-folder-btn" class="btn-ghost px-3 py-1.5 rounded-lg text-[12px] flex items-center gap-2 font-mono">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+                  New Folder
+                </button>
+                <div class="w-px h-5 bg-[var(--border)] mx-1"></div>
+                <button id="grid-view" class="p-1.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent)]">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                </button>
+                <button id="list-view" class="p-1.5 rounded-md hover:bg-[var(--surface-hover)] text-[var(--text-3)]">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-b-2xl glass-2 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-8 p-4 min-h-[500px] transition-colors" id="explorer-canvas"></div>
+            <div class="lg:col-span-4 border-l border-[var(--border)] p-5">
+              <div class="text-[10px] uppercase tracking-wider font-mono text-[var(--text-4)] mb-4">Node Attributes</div>
+              <div id="explorer-detail-target">
+                <div class="text-center py-12 text-[var(--text-3)] text-xs">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-10 h-10 mx-auto opacity-10 mb-3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Highlight a node to extract filesystem metadata.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      <!-- MEDIA -->
+      <section class="view" id="view-media">
+        <div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+          <div class="flex items-end justify-between mb-8 flex-wrap gap-4">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-1.5">Library · <span id="media-count">1,247</span> titles</div>
+              <h1 class="font-serif text-4xl">Media Matrix</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="media-upload-btn" class="btn-primary px-3 py-2 rounded-lg text-[12px] flex items-center gap-2 font-medium">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Upload Media
+              </button>
+              <button id="media-scan-btn" class="btn-ghost px-3 py-2 rounded-lg text-[12px] flex items-center gap-2 font-mono">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><path d="M21 12a9 9 0 1 1-9-9"/><polyline points="21 3 21 9 15 9"/></svg>
+                Scan Library
+              </button>
+            </div>
+          </div>
+          <section class="mb-10">
+            <div class="flex items-center gap-2 mb-4">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
+              <h2 class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)]">Cinema Vault Index</h2>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4" id="media-movies"></div>
+          </section>
+          <section class="mb-10">
+            <div class="flex items-center gap-2 mb-4">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--warning)]"></span>
+              <h2 class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)]">Anime Storage Arrays</h2>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4" id="media-anime"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- AUDIO -->
+      <section class="view" id="view-audio">
+        <div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+          <div class="mb-8">
+            <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-1.5">Lossless Audio Vault</div>
+            <h1 class="font-serif text-4xl">Audio Library</h1>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+            <!-- Now Playing Card -->
+            <div class="lg:col-span-4">
+              <div class="rounded-2xl glass-2 p-6">
+                <div class="aspect-square rounded-xl bg-gradient-to-br from-purple-900 via-[var(--accent)]/40 to-amber-900 mb-5 relative overflow-hidden">
+                  <div class="absolute inset-0 flex items-center justify-center" id="now-playing-art">
+                    <div class="w-24 h-24 rounded-full bg-black/40 backdrop-blur flex items-center justify-center">
+                      <svg viewBox="0 0 24 24" fill="white" class="w-8 h-8 ml-1"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    </div>
+                  </div>
+                  <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+                    <div class="flex items-center gap-2 mb-2">
+                      <span class="badge bg-[var(--accent)] text-white">FLAC</span>
+                      <span class="badge bg-white/10 text-white/80">LOSSLESS</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="font-serif text-2xl mb-1" id="np-title">No Track Loaded</div>
+                <div class="text-[13px] text-[var(--text-3)] mb-5" id="np-artist">Select a track to begin</div>
+                
+                <div class="flex items-center justify-center gap-5 mb-4">
+                  <button id="np-shuffle" class="text-[var(--text-3)] hover:text-[var(--accent)] transition-colors" title="Shuffle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                  </button>
+                  <button id="np-prev" class="text-[var(--text-3)] hover:text-white"><svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg></button>
+                  <button id="np-play" class="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform">
+                    <svg id="np-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 ml-0.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  </button>
+                  <button id="np-next" class="text-[var(--text-3)] hover:text-white"><svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg></button>
+                  <button id="np-repeat" class="text-[var(--text-3)] hover:text-[var(--accent)] transition-colors" title="Repeat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                  </button>
+                </div>
+                
+                <div class="flex items-center gap-3 mb-2">
+                  <span class="text-[10px] font-mono text-[var(--text-4)]" id="np-current-time">0:00</span>
+                  <div class="flex-1 h-1 bg-white/10 rounded-full overflow-hidden cursor-pointer" id="np-progress-bar">
+                    <div class="h-full bg-[var(--accent)] transition-all" id="np-progress" style="width: 0%"></div>
+                  </div>
+                  <span class="text-[10px] font-mono text-[var(--text-4)]" id="np-total-time">0:00</span>
+                </div>
+                
+                <div class="flex items-center justify-between pt-4 border-t border-[var(--border)]">
+                  <div class="flex items-center gap-2">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 text-[var(--text-4)]"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    <input type="range" id="np-volume" class="media-slider w-20" min="0" max="1" step="0.01" value="0.8">
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button class="text-[var(--text-3)] hover:text-[var(--accent)]" title="Add to playlist">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    </button>
+                    <button class="text-[var(--text-3)] hover:text-[var(--accent)]" title="Favorite">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><path d="M12 21s-7-4.5-9.5-9.5C1 8 3 4 7 4c2 0 3.5 1 5 3 1.5-2 3-3 5-3 4 0 6 4 4.5 7.5C19 16.5 12 21 12 21z"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Track List -->
+            <div class="lg:col-span-8">
+              <div class="rounded-2xl glass-2 p-4">
+                <div class="flex items-center justify-between mb-4 px-2">
+                  <div>
+                    <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)]">Track Queue</div>
+                    <div class="font-serif text-xl mt-1">All Tracks</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="audio-upload-btn" class="btn-ghost px-3 py-1.5 rounded-lg text-[11px] flex items-center gap-2 font-mono">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                      Upload
+                    </button>
+                    <button id="audio-shuffle-all" class="btn-ghost px-3 py-1.5 rounded-lg text-[11px] flex items-center gap-2 font-mono">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-3.5 h-3.5"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                      Shuffle All
+                    </button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-12 gap-4 px-3 py-2 text-[10px] uppercase tracking-widest font-mono text-[var(--text-4)] border-b border-[var(--border)] mb-2">
+                  <div class="col-span-1">#</div>
+                  <div class="col-span-6">Track</div>
+                  <div class="col-span-3 hidden sm:block">Album</div>
+                  <div class="col-span-2 text-right">Size</div>
+                </div>
+                <div id="audio-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      <!-- PIPELINES -->
+      <section class="view" id="view-pipelines">
+        <div class="p-4 lg:p-8 max-w-[1600px] mx-auto">
+          <div class="flex items-end justify-between mb-8 flex-wrap gap-4">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-1.5">Background Workers · Live</div>
+              <h1 class="font-serif text-4xl">Ingestion Pipelines</h1>
+            </div>
+            <button id="add-pipeline-btn" class="btn-primary px-4 py-2 rounded-lg text-[12.5px] flex items-center gap-2 font-medium">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Pipeline
+            </button>
+          </div>
+          
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="stat-card rounded-xl glass-2 p-4">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">Total Speed</div>
+              <div class="font-serif text-2xl" id="pipe-total-speed">197 MB/s</div>
+            </div>
+            <div class="stat-card rounded-xl glass-2 p-4">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">Active Jobs</div>
+              <div class="font-serif text-2xl" id="pipe-active-count">2</div>
+            </div>
+            <div class="stat-card rounded-xl glass-2 p-4">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">Peers Connected</div>
+              <div class="font-serif text-2xl" id="pipe-total-peers">162</div>
+            </div>
+            <div class="stat-card rounded-xl glass-2 p-4">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">ETA (longest)</div>
+              <div class="font-serif text-2xl" id="pipe-max-eta">18m</div>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="pipelines-grid"></div>
+        </div>
+      </section>
+      
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="p-4 lg:p-8 max-w-[900px] mx-auto">
+          <div class="mb-8">
+            <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--text-3)] mb-1.5">Configuration</div>
+            <h1 class="font-serif text-4xl">Kernel Settings</h1>
+          </div>
+          
+          <div class="flex items-center gap-2 mb-6 overflow-x-auto scroll-x">
+            <button class="settings-tab active px-4 py-2 rounded-lg text-[12px] font-mono whitespace-nowrap" data-tab="system">System</button>
+            <button class="settings-tab px-4 py-2 rounded-lg text-[12px] font-mono whitespace-nowrap text-[var(--text-3)]" data-tab="playback">Playback</button>
+            <button class="settings-tab px-4 py-2 rounded-lg text-[12px] font-mono whitespace-nowrap text-[var(--text-3)]" data-tab="network">Network</button>
+            <button class="settings-tab px-4 py-2 rounded-lg text-[12px] font-mono whitespace-nowrap text-[var(--text-3)]" data-tab="appearance">Appearance</button>
+            <button class="settings-tab px-4 py-2 rounded-lg text-[12px] font-mono whitespace-nowrap text-[var(--text-3)]" data-tab="storage">Storage</button>
+            <button class="settings-tab px-4 py-2 rounded-lg text-[12px] font-mono whitespace-nowrap text-[var(--text-3)]" data-tab="about">About</button>
+          </div>
+          
+          <div class="space-y-5" id="settings-content">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </section>
+      
+    </div>
+  </main>
+</div>
+
+<!-- SEARCH OVERLAY -->
+<div class="search-overlay" id="search-overlay">
+  <div class="w-full max-w-2xl mx-4">
+    <div class="glass-2 rounded-2xl overflow-hidden">
+      <div class="flex items-center gap-3 px-5 py-4 border-b border-[var(--border)]">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 text-[var(--text-3)]"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="search-input" placeholder="Query filesystem blocks, media nodes, pipelines…" class="flex-1 bg-transparent outline-none text-[14px] placeholder:text-[var(--text-3)]">
+        <kbd class="text-[10px] font-mono text-[var(--text-3)] border border-[var(--border)] rounded px-1.5 py-0.5">ESC</kbd>
+      </div>
+      <div class="max-h-[60vh] overflow-y-auto p-3" id="search-results"></div>
+    </div>
+  </div>
+</div>
+
+<!-- GENERIC MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="glass-2 rounded-2xl p-6 w-full max-w-md">
+    <h3 class="font-serif text-2xl mb-4" id="modal-title">Modal Title</h3>
+    <div id="modal-body"></div>
+    <div class="flex justify-end gap-2 mt-6">
+      <button id="modal-cancel" class="btn-ghost px-4 py-2 rounded-lg text-[12.5px]">Cancel</button>
+      <button id="modal-confirm" class="btn-primary px-4 py-2 rounded-lg text-[12.5px]">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOVIE DETAIL MODAL -->
+<div class="modal-overlay" id="movie-modal">
+  <div class="glass-2 rounded-2xl w-full max-w-2xl overflow-hidden">
+    <div class="relative h-64">
+      <img id="movie-modal-bg" src="" class="absolute inset-0 w-full h-full object-cover opacity-40 blur-sm">
+      <div class="absolute inset-0 bg-gradient-to-t from-[#08080a] to-transparent"></div>
+      <button id="movie-modal-close" class="absolute top-4 right-4 p-2 rounded-full bg-black/50 hover:bg-[var(--accent)] text-white transition-colors">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="absolute bottom-4 left-6 right-6">
+        <h2 id="movie-modal-title" class="font-serif text-4xl text-white">Title</h2>
+        <div id="movie-modal-meta" class="text-[12px] font-mono text-[var(--text-3)] mt-2">Meta</div>
+      </div>
+    </div>
+    <div class="p-6">
+      <p id="movie-modal-synopsis" class="text-[13px] text-[var(--text-2)] leading-relaxed mb-6">Synopsis</p>
+      <div class="grid grid-cols-2 gap-4 text-[11px] font-mono mb-6 border-y border-[var(--border)] py-4">
+        <div><span class="text-[var(--text-4)]">Codec:</span> <span id="movie-modal-codec">HEVC</span></div>
+        <div><span class="text-[var(--text-4)]">Resolution:</span> <span id="movie-modal-res">3840x2160</span></div>
+        <div><span class="text-[var(--text-4)]">Bitrate:</span> <span id="movie-modal-bitrate">12.4 Mbps</span></div>
+        <div><span class="text-[var(--text-4)]">Audio:</span> <span id="movie-modal-audio">Dolby Atmos</span></div>
+      </div>
+      <div class="flex gap-3">
+        <button id="movie-modal-play" class="btn-primary flex-1 py-3 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2">
+          <svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play Stream
+        </button>
+        <button id="movie-modal-download" class="btn-ghost px-4 py-3 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button id="movie-modal-edit" class="btn-ghost px-4 py-3 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button id="movie-modal-delete" class="btn-ghost px-4 py-3 rounded-lg text-[14px] font-medium flex items-center justify-center gap-2 text-[var(--accent)] hover:bg-[var(--accent-soft)]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="context-menu" id="context-menu"></div>
+
+<!-- VIDEO PLAYER OVERLAY -->
+<div class="player-overlay" id="player-overlay">
+  <div class="h-16 border-b border-[var(--border)] px-6 flex items-center justify-between bg-zinc-950/80 flex-shrink-0">
+    <div class="flex items-center gap-4">
+      <div class="w-2.5 h-2.5 rounded-full bg-[var(--accent)] live-dot"></div>
+      <div class="flex items-center gap-3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" class="w-4 h-4"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        <span id="player-filename" class="text-xs font-mono font-bold tracking-tight text-white">Pipeline_Stream_Buffer.mkv</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="badge bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent-soft)]" id="player-quality">4K HDR</span>
+      <button id="player-close" class="p-2 rounded-xl bg-white/5 border border-[var(--border)] hover:bg-[var(--accent)]/20 text-[var(--text-3)] hover:text-[var(--accent)] transition-all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="flex-1 grid grid-cols-1 xl:grid-cols-4 overflow-hidden">
+    <div class="xl:col-span-3 flex flex-col bg-black relative overflow-hidden">
+      <video id="video-element" class="absolute inset-0 w-full h-full"></video>
+      
+      <!-- Center play button when paused -->
+      <div id="video-center-play" class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity">
+        <div class="w-20 h-20 rounded-full bg-black/50 backdrop-blur-xl border border-white/20 flex items-center justify-center pointer-events-auto cursor-pointer" id="video-center-play-btn">
+          <svg viewBox="0 0 24 24" fill="white" class="w-8 h-8 ml-1"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </div>
+      </div>
+      
+      <!-- Skip intro button -->
+      <div class="absolute bottom-32 right-8 hidden" id="skip-intro-btn">
+        <button class="bg-white/10 backdrop-blur-xl border border-white/20 px-4 py-2 rounded-lg text-[12px] font-mono text-white hover:bg-[var(--accent)] transition-colors">
+          Skip Intro →
+        </button>
+      </div>
+      
+      <div class="mt-auto w-full bg-gradient-to-t from-black/90 to-transparent p-6 pt-20 relative z-10">
+        <!-- Seek bar with buffer -->
+        <div class="flex items-center gap-3 mb-3">
+          <span class="text-[11px] font-mono text-white" id="vid-current-time">0:00</span>
+          <div class="flex-1 relative">
+            <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div class="h-full bg-white/20 absolute" id="vid-buffer" style="width: 0%"></div>
+              <div class="h-full bg-[var(--accent)] relative" id="vid-progress" style="width: 0%"></div>
+            </div>
+            <input type="range" id="vid-seek" class="media-slider absolute inset-0 opacity-0 cursor-pointer" value="0" min="0" max="100" step="0.1">
+          </div>
+          <span class="text-[11px] font-mono text-white" id="vid-duration">0:00</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-5">
+            <button id="vid-play-btn" class="text-white hover:text-[var(--accent)] transition-colors">
+              <svg id="vid-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+            <button id="vid-prev-btn" class="text-white/80 hover:text-white">
+              <svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+            <button id="vid-next-btn" class="text-white/80 hover:text-white">
+              <svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+            <button id="vid-skip-back" class="text-white/80 hover:text-white" title="Back 10s">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5"><path d="M3 12a9 9 0 1 0 9-9"/><polyline points="3 4 3 12 11 12"/></svg>
+            </button>
+            <button id="vid-skip-fwd" class="text-white/80 hover:text-white" title="Forward 10s">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5"><path d="M21 12a9 9 0 1 1-9-9"/><polyline points="21 4 21 12 13 12"/></svg>
+            </button>
+            <div class="flex items-center gap-2">
+              <button id="vid-mute-btn">
+                <svg id="vid-volume-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 text-white/80"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              </button>
+              <input type="range" id="vid-volume" class="media-slider w-20" min="0" max="1" step="0.01" value="1">
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <select id="vid-speed" class="bg-white/5 border border-[var(--border)] rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none font-mono cursor-pointer">
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+              <option value="3">3.0x</option>
+            </select>
+            <button id="vid-subtitle" class="p-1.5 hover:text-white text-white/60 rounded-lg hover:bg-white/5 transition-all font-mono text-[11px] border border-[var(--border)]">CC</button>
+            <select id="vid-quality" class="bg-white/5 border border-[var(--border)] rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none font-mono cursor-pointer">
+              <option value="auto">Auto</option>
+              <option value="4k">4K</option>
+              <option value="1080p">1080p</option>
+              <option value="720p">720p</option>
+              <option value="480p">480p</option>
+            </select>
+            <button id="vid-loop" class="p-1.5 hover:text-white text-white/60 rounded-lg hover:bg-white/5 transition-all" title="Loop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+            <button id="vid-pip" class="p-1.5 hover:text-white text-white/60 rounded-lg hover:bg-white/5 transition-all" title="Picture in Picture">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="12" width="8" height="6" rx="1"/></svg>
+            </button>
+            <button id="vid-fullscreen" class="p-1.5 hover:text-white text-white/80 rounded-lg hover:bg-white/5 transition-all">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="border-l border-[var(--border)] bg-zinc-950/60 overflow-y-auto flex flex-col">
+      <div class="p-5 border-b border-[var(--border)]">
+        <h4 class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-3)] mb-3">Now Playing</h4>
+        <div id="player-info-title" class="font-serif text-lg mb-1">Title</div>
+        <div id="player-info-meta" class="text-[11px] font-mono text-[var(--text-3)]">Meta info</div>
+      </div>
+      <div class="p-5 flex-1">
+        <h4 class="text-[10px] font-mono uppercase tracking-widest text-[var(--text-3)] mb-3">Parallel Directory Items</h4>
+        <div class="space-y-2" id="player-episodes"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MUSIC PLAYER (Mini bar at bottom) -->
+<div class="music-player" id="music-player">
+  <div class="h-1 bg-white/5 cursor-pointer relative" id="music-seek-container">
+    <div class="h-full bg-[var(--accent)] transition-all duration-100" id="music-progress" style="width: 0%"></div>
+    <div class="absolute inset-0 opacity-0 cursor-pointer" id="music-seek-input-wrap">
+      <input type="range" id="music-seek-slider" class="media-slider w-full h-1" min="0" max="100" value="0" step="0.1">
+    </div>
+  </div>
+  <audio id="audio-element"></audio>
+  <div class="flex items-center justify-between px-6 py-3 gap-4">
+    <div class="flex items-center gap-3 flex-1 min-w-0 max-w-xs">
+      <div class="w-12 h-12 rounded-md bg-gradient-to-br from-purple-600 to-blue-500 flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+        <div id="visualizer" class="absolute inset-0 flex items-end justify-center gap-0.5 pb-1 opacity-0">
+          <div class="visualizer-bar" style="animation-delay: 0s"></div>
+          <div class="visualizer-bar" style="animation-delay: 0.2s"></div>
+          <div class="visualizer-bar" style="animation-delay: 0.4s"></div>
+          <div class="visualizer-bar" style="animation-delay: 0.1s"></div>
+          <div class="visualizer-bar" style="animation-delay: 0.3s"></div>
+        </div>
+        <svg id="music-note-icon" viewBox="0 0 24 24" fill="white" class="w-4 h-4 relative"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <div class="min-w-0">
+        <div class="text-[12.5px] font-medium truncate" id="music-title">No Track Loaded</div>
+        <div class="text-[10px] font-mono text-[var(--text-4)] truncate" id="music-album">--</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <button id="music-shuffle-btn" class="text-[var(--text-3)] hover:text-[var(--accent)] transition-colors" title="Shuffle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+      </button>
+      <button id="music-prev-btn" class="text-[var(--text-3)] hover:text-white"><svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg></button>
+      <button id="music-play-btn" class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform">
+        <svg id="music-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 ml-0.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      <button id="music-next-btn" class="text-[var(--text-3)] hover:text-white"><svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg></button>
+      <button id="music-repeat-btn" class="text-[var(--text-3)] hover:text-[var(--accent)] transition-colors" title="Repeat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-3 flex-1 justify-end min-w-0 max-w-xs">
+      <button id="music-queue-btn" class="text-[var(--text-3)] hover:text-white hidden sm:block" title="Queue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </button>
+      <span class="text-[10px] font-mono text-[var(--text-4)] hidden sm:inline" id="music-time">0:00 / 0:00</span>
+      <div class="flex items-center gap-2 hidden sm:flex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4 text-[var(--text-4)]"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <input type="range" id="music-volume" class="media-slider w-20" min="0" max="1" step="0.01" value="0.8">
+      </div>
+      <button id="music-close-btn" class="text-[var(--text-3)] hover:text-[var(--accent)]" title="Close player">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MUSIC QUEUE MODAL -->
+<div class="modal-overlay" id="queue-modal">
+  <div class="glass-2 rounded-2xl w-full max-w-lg overflow-hidden">
+    <div class="p-5 border-b border-[var(--border)] flex items-center justify-between">
+      <h3 class="font-serif text-xl">Play Queue</h3>
+      <button id="queue-close" class="text-[var(--text-3)] hover:text-white">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="max-h-[60vh] overflow-y-auto p-3" id="queue-list"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-icon"></span>
+  <span id="toast-message"></span>
+</div>
+
+<script>
+  // ============ DATA ============
+  let fileSystemNodes = [
+    { id: "root-movies", name: "Movies Collection", type: "folder", parentId: "root", icon: "film", color: "var(--accent)" },
+    { id: "root-anime", name: "Anime Storage Matrix", type: "folder", parentId: "root", icon: "sparkles", color: "var(--warning)" },
+    { id: "root-music", name: "Lossless Audio Vault", type: "folder", parentId: "root", icon: "music", color: "#3b82f6" },
+    { id: "root-documents", name: "System Documents", type: "folder", parentId: "root", icon: "file", color: "#a855f7" },
+    { id: "root-downloads", name: "Ingestion Pipelines", type: "folder", parentId: "root", icon: "download", color: "var(--text-3)" },
+    
+    { id: "mov-01", name: "Interstellar", type: "file", extension: "mp4", parentId: "root-movies", size: "44.2 GB", date: "2024-03-12", isFavorite: true, isRecent: true, thumbnail: "https://picsum.photos/seed/interstellar/400/600", synopsis: "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.", codec: "HEVC", res: "3840x2160", bitrate: "12.4 Mbps", audio: "Dolby Atmos", duration: "2h 49m", year: "2014" },
+    { id: "mov-02", name: "Blade Runner 2049", type: "file", extension: "mkv", parentId: "root-movies", size: "52.1 GB", date: "2024-05-19", isFavorite: true, isRecent: false, thumbnail: "https://picsum.photos/seed/bladerunner/400/600", synopsis: "Young Blade Runner K's discovery of a long-buried secret leads him to track down former Blade Runner Rick Deckard.", codec: "HEVC", res: "3840x2160", bitrate: "14.1 Mbps", audio: "DTS-HD MA", duration: "2h 44m", year: "2017" },
+    { id: "mov-03", name: "Dune Part Two", type: "file", extension: "mkv", parentId: "root-movies", size: "78.4 GB", date: "2024-06-01", isFavorite: false, isRecent: true, thumbnail: "https://picsum.photos/seed/duneparttwo/400/600", synopsis: "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.", codec: "HEVC", res: "3840x2160", bitrate: "18.2 Mbps", audio: "Dolby Atmos", duration: "2h 46m", year: "2024" },
+    { id: "mov-04", name: "Oppenheimer", type: "file", extension: "mkv", parentId: "root-movies", size: "82.7 GB", date: "2024-04-22", isFavorite: true, isRecent: true, thumbnail: "https://picsum.photos/seed/oppenheimer/400/600", synopsis: "The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.", codec: "HEVC", res: "3840x2160", bitrate: "16.5 Mbps", audio: "Dolby Atmos", duration: "3h 00m", year: "2023" },
+    { id: "mov-05", name: "The Batman", type: "file", extension: "mkv", parentId: "root-movies", size: "55.3 GB", date: "2024-02-15", isFavorite: false, isRecent: false, thumbnail: "https://picsum.photos/seed/batman2024/400/600", synopsis: "When the Riddler, a sadistic serial killer, begins murdering key political figures in Gotham, Batman is forced to investigate the city's hidden corruption.", codec: "HEVC", res: "3840x2160", bitrate: "15.2 Mbps", audio: "Dolby Atmos", duration: "2h 56m", year: "2022" },
+
+    { id: "ani-f-01", name: "Chainsaw Man S01 1080p HEVC Dual-Audio", type: "folder", parentId: "root-anime", icon: "folder", color: "var(--warning)" },
+    { id: "csm-e01", name: "Chainsaw Man - S01E01 - Dog & Chainsaw", type: "file", extension: "mp4", parentId: "ani-f-01", size: "1.2 GB", date: "2024-01-10", isFavorite: false, isRecent: false, thumbnail: "https://picsum.photos/seed/csm1/400/600", codec: "HEVC", res: "1920x1080", bitrate: "4.2 Mbps", audio: "AAC 5.1", duration: "24m" },
+    { id: "csm-e02", name: "Chainsaw Man - S01E02 - Arrival in Tokyo", type: "file", extension: "mp4", parentId: "ani-f-01", size: "1.1 GB", date: "2024-01-10", isFavorite: false, isRecent: false, thumbnail: "https://picsum.photos/seed/csm2/400/600", codec: "HEVC", res: "1920x1080", bitrate: "4.0 Mbps", audio: "AAC 5.1", duration: "24m" },
+    { id: "csm-e03", name: "Chainsaw Man - S01E03 - Nia's Fate", type: "file", extension: "mp4", parentId: "ani-f-01", size: "1.3 GB", date: "2024-01-11", isFavorite: false, isRecent: true, thumbnail: "https://picsum.photos/seed/csm3/400/600", codec: "HEVC", res: "1920x1080", bitrate: "4.5 Mbps", audio: "AAC 5.1", duration: "24m" },
+
+    { id: "ani-f-02", name: "Cyberpunk Edgerunners Master Stack", type: "folder", parentId: "root-anime", icon: "folder", color: "var(--warning)" },
+    { id: "cpe-e01", name: "Cyberpunk Edgerunners - S01E01 Studio-Gain", type: "file", extension: "mp4", parentId: "ani-f-02", size: "950 MB", date: "2024-02-14", isFavorite: true, isRecent: false, thumbnail: "https://picsum.photos/seed/cyberpunk/400/600", codec: "HEVC", res: "1920x1080", bitrate: "3.8 Mbps", audio: "AAC 5.1", duration: "25m" },
+
+    { id: "mus-01", name: "Midnight City.flac", type: "file", extension: "flac", parentId: "root-music", size: "42.5 MB", date: "2024-05-02", isFavorite: false, isRecent: false, thumbnail: "", artist: "M83", album: "Hurry Up, We're Dreaming", duration: "4:03" },
+    { id: "mus-02", name: "Strobe.mp3", type: "file", extension: "mp3", parentId: "root-music", size: "12.2 MB", date: "2024-05-03", isFavorite: true, isRecent: true, thumbnail: "", artist: "Deadmau5", album: "For Lack of a Better Name", duration: "10:32" },
+    { id: "mus-03", name: "Time.flac", type: "file", extension: "flac", parentId: "root-music", size: "55.1 MB", date: "2024-05-04", isFavorite: false, isRecent: false, thumbnail: "", artist: "Pink Floyd", album: "Dark Side of the Moon", duration: "7:04" },
+    { id: "mus-04", name: "Strawberry Swing.mp3", type: "file", extension: "mp3", parentId: "root-music", size: "8.4 MB", date: "2024-05-05", isFavorite: true, isRecent: false, thumbnail: "", artist: "Coldplay", album: "Viva la Vida", duration: "4:09" },
+    { id: "mus-05", name: "Lazarus.flac", type: "file", extension: "flac", parentId: "root-music", size: "38.2 MB", date: "2024-05-06", isFavorite: false, isRecent: true, thumbnail: "", artist: "David Bowie", album: "Blackstar", duration: "6:22" },
+
+    { id: "doc-01", name: "Home_Server_ZFS_Storage_Architecture.pdf", type: "file", extension: "pdf", parentId: "root-documents", size: "4.8 MB", date: "2024-06-15", isFavorite: true, isRecent: true, thumbnail: "" },
+    { id: "doc-02", name: "Network_Topology_Map_2024.png", type: "file", extension: "png", parentId: "root-documents", size: "12.1 MB", date: "2024-04-11", isFavorite: false, isRecent: false, thumbnail: "" }
+  ];
+
+  let pipelineDaemons = [
+    { id: "dmn-01", target: "Evangelion Boxset 4K Remux", type: "BitTorrent Peer Ingestion", engine: "qBittorrent Daemon v5.1", size: "142.8 GB", downloaded: "91.4 GB", speed: "84.5 MB/s", progress: 64, eta: "18m 22s", peers: 142, seeds: 87, status: 'active', speedHistory: [20, 40, 60, 80, 90, 84, 85, 80] },
+    { id: "dmn-02", target: "The Matrix Resurrections Remux", type: "Usenet NZB Transfer", engine: "SABnzbd Cluster Core", size: "68.2 GB", downloaded: "62.1 GB", speed: "112.4 MB/s", progress: 91, eta: "2m 10s", peers: 20, seeds: 20, status: 'active', speedHistory: [100, 110, 115, 112, 112, 113, 112, 112] }
+  ];
+
+  let activeDirId = "root";
+  let explorerLayout = "grid";
+  let selectedNodeId = null;
+  let contextMenuNode = null;
+  let currentMusicQueue = [];
+  let currentMusicIndex = -1;
+  let isShuffle = false;
+  let isRepeat = false;
+  let currentVideoNode = null;
+  let currentSettingsTab = 'system';
+  let toastTimeout = null;
+
+  // ============ HELPERS ============
+  function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+  function sanitizeFilename(name) { return name.replace(/[^a-zA-Z0-9_\-\. ]/g, '_'); }
+  function formatTime(seconds) {
+    if (isNaN(seconds)) return '0:00';
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+  function showToast(message, type = 'info') {
+    const toast = document.getElementById('toast');
+    const icon = document.getElementById('toast-icon');
+    const msg = document.getElementById('toast-message');
+    toast.className = `toast active ${type}`;
+    const icons = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" class="w-5 h-5"><polyline points="20 6 9 17 4 12"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" class="w-5 h-5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+      info: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2" class="w-5 h-5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    };
+    icon.innerHTML = icons[type] || icons.info;
+    msg.textContent = message;
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove('active'), 3000);
+  }
+
+  // ============ ICONS ============
+  function getIconSvg(name, color = 'currentColor', size = 18) {
+    const s = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
+    switch(name) {
+      case 'film': return `<svg ${s}><rect x="3" y="4" width="18" height="16" rx="1"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/></svg>`;
+      case 'sparkles': return `<svg ${s}><path d="M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3z"/></svg>`;
+      case 'music': return `<svg ${s}><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+      case 'file': return `<svg ${s}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+      case 'download': return `<svg ${s}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+      case 'folder': return `<svg ${s}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>`;
+      case 'video': return `<svg ${s}><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>`;
+      case 'image': return `<svg ${s}><rect x="3" y="3" width="18" height="18" rx="1"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>`;
+      case 'file-text': return `<svg ${s}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`;
+      case 'heart': return `<svg ${s}><path d="M12 21s-7-4.5-9.5-9.5C1 8 3 4 7 4c2 0 3.5 1 5 3 1.5-2 3-3 5-3 4 0 6 4 4.5 7.5C19 16.5 12 21 12 21z"/></svg>`;
+      case 'clock': return `<svg ${s}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+      case 'trash': return `<svg ${s}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+      case 'edit': return `<svg ${s}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+      case 'move': return `<svg ${s}><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>`;
+      case 'play': return `<svg ${s}><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+      case 'open': return `<svg ${s}><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`;
+      case 'share': return `<svg ${s}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`;
+      case 'info': return `<svg ${s}><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+      case 'copy': return `<svg ${s}><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+      case 'refresh': return `<svg ${s}><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>`;
+      default: return `<svg ${s}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+    }
+  }
+
+  function getFileIcon(ext) {
+    if(['mp4', 'mkv', 'webm', 'avi'].includes(ext)) return 'video';
+    if(['mp3', 'flac', 'wav'].includes(ext)) return 'music';
+    if(['png', 'jpg', 'jpeg'].includes(ext)) return 'image';
+    if(['pdf', 'doc', 'txt'].includes(ext)) return 'file-text';
+    return 'file';
+  }
+
+  // ============ RENDERING ============
+  function renderSidebarTree() {
+    const container = document.getElementById('sidebar-tree-container');
+    const roots = fileSystemNodes.filter(n => n.parentId === 'root' && n.type === 'folder');
+    container.innerHTML = roots.map(dir => {
+      const subs = fileSystemNodes.filter(n => n.parentId === dir.id && n.type === 'folder');
+      const count = fileSystemNodes.filter(n => n.parentId === dir.id && n.type === 'file').length;
+      return `
+        <div class="space-y-0.5">
+          <div class="flex items-center group">
+            <button onclick="toggleVolumeTree('${dir.id}')" class="p-1.5 rounded hover:bg-[var(--surface-hover)] transition-colors" title="Expand/Collapse">
+              <svg id="caret-${dir.id}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3 h-3 text-[var(--text-4)] transition-transform duration-200 rotate-90"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <button oncontextmenu="showContextMenu(event, '${dir.id}')" onclick="navigateTo('${dir.id}')" class="w-full flex items-center justify-between px-1 py-1.5 rounded-md hover:bg-[var(--surface-hover)] hover:text-white cursor-pointer transition-all text-left">
+              <span class="flex items-center gap-2.5 truncate text-[12px] text-[var(--text-2)]">
+                ${getIconSvg(dir.icon || 'folder', dir.color || 'var(--text-3)', 14)}
+                <span class="truncate">${dir.name}</span>
+              </span>
+              <span class="text-[9px] font-mono text-[var(--text-4)]">${count}</span>
+            </button>
+          </div>
+          ${subs.length > 0 ? `
+            <div id="subs-${dir.id}" class="pl-5 ml-4 border-l border-[var(--border)] space-y-0.5 transition-all duration-300 overflow-hidden">
+              ${subs.map(sub => {
+                const subCount = fileSystemNodes.filter(n => n.parentId === sub.id && n.type === 'file').length;
+                return `
+                <button oncontextmenu="showContextMenu(event, '${sub.id}')" onclick="navigateTo('${sub.id}')" class="w-full flex items-center justify-between px-2 py-1 text-[11px] rounded-md hover:bg-[var(--surface-hover)] hover:text-white cursor-pointer truncate transition-colors text-[var(--text-3)]">
+                  <span class="flex items-center gap-2 truncate">
+                    ${getIconSvg('folder', 'var(--text-4)', 12)}
+                    <span class="truncate">${sub.name}</span>
+                  </span>
+                  <span class="text-[9px] font-mono text-[var(--text-4)]">${subCount}</span>
+                </button>
+              `;}).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function toggleVolumeTree(id) {
+    const subs = document.getElementById(`subs-${id}`);
+    const caret = document.getElementById(`caret-${id}`);
+    if (subs) {
+      if (subs.classList.contains('hidden')) {
+        subs.classList.remove('hidden');
+        caret.classList.add('rotate-90');
+      } else {
+        subs.classList.add('hidden');
+        caret.classList.remove('rotate-90');
+      }
+    }
+  }
+
+  function renderExplorer() {
+    const canvas = document.getElementById('explorer-canvas');
+    const contents = fileSystemNodes.filter(n => n.parentId === activeDirId);
+    updateBreadcrumbs();
+
+    if (contents.length === 0) {
+      canvas.className = "lg:col-span-8 p-4 min-h-[500px] flex items-center justify-center";
+      canvas.innerHTML = `
+        <div class="text-center text-[var(--text-3)] text-xs space-y-3" id="empty-state">
+          <div class="w-16 h-16 mx-auto rounded-full bg-white/5 flex items-center justify-center">
+            ${getIconSvg('folder', 'var(--text-4)', 32)}
+          </div>
+          <p class="font-mono text-[var(--text-4)]">No active allocation indices in this path sector.</p>
+          <p class="font-mono text-[var(--text-4)] opacity-50">Drag & drop files here to ingest, or use Upload button.</p>
+          <button onclick="uploadToFolder('${activeDirId}')" class="btn-primary px-4 py-2 rounded-lg text-[12px] flex items-center gap-2 mx-auto">
+            ${getIconSvg('download', 'white', 14)} Upload Files
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    if (explorerLayout === 'grid') {
+      canvas.className = "lg:col-span-8 p-4 min-h-[500px] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 content-start";
+      canvas.innerHTML = contents.map(node => {
+        const isFolder = node.type === 'folder';
+        return `
+          <div oncontextmenu="showContextMenu(event, '${node.id}')" onclick="selectNode('${node.id}')" ondblclick="handleNodeOpen('${node.id}')" id="node-${node.id}" class="glass-item p-4 rounded-xl flex flex-col items-center text-center cursor-pointer relative group">
+            ${node.isFavorite ? `<div class="absolute top-2 right-2 text-[var(--accent)]">${getIconSvg('heart', 'var(--accent)', 12)}</div>` : ''}
+            <div class="w-14 h-14 flex items-center justify-center mb-3 relative">
+              ${isFolder ? getIconSvg(node.icon || 'folder', node.color || 'var(--accent)', 48) : 
+                (node.thumbnail ? `<img src="${node.thumbnail}" class="w-full h-full object-cover rounded-lg shadow-lg border border-[var(--border)]" />` : 
+                `<div class="w-12 h-12 rounded-lg bg-white/5 flex items-center justify-center">${getIconSvg(getFileIcon(node.extension), 'var(--text-3)', 24)}</div>`)}
+            </div>
+            <span class="text-[12px] font-medium text-white truncate w-full px-1">${node.name}</span>
+            <span class="text-[9px] text-[var(--text-4)] mt-1 font-mono bg-white/5 px-1.5 py-0.5 border border-[var(--border)] rounded">${isFolder ? 'CLUSTER' : node.extension.toUpperCase()}</span>
+            ${!isFolder ? `<span class="text-[9px] text-[var(--text-4)] mt-1 font-mono">${node.size || ''}</span>` : ''}
+          </div>
+        `;
+      }).join('');
+    } else {
+      canvas.className = "lg:col-span-8 p-4 min-h-[500px] flex flex-col gap-1";
+      canvas.innerHTML = `
+        <div class="flex items-center px-3 py-2 text-[10px] font-bold text-[var(--text-4)] uppercase tracking-widest font-mono border-b border-[var(--border)] mb-1">
+          <div class="flex-1">Node Name</div>
+          <div class="w-24">Size</div>
+          <div class="w-32">Modified</div>
+        </div>
+      ` + contents.map(node => {
+        const isFolder = node.type === 'folder';
+        return `
+          <div oncontextmenu="showContextMenu(event, '${node.id}')" onclick="selectNode('${node.id}')" ondblclick="handleNodeOpen('${node.id}')" id="node-${node.id}" class="glass-item px-3 py-2.5 rounded-lg flex items-center text-[12px] cursor-pointer font-mono">
+            <div class="flex-1 flex items-center gap-3 truncate">
+              ${getIconSvg(isFolder ? (node.icon || 'folder') : getFileIcon(node.extension), isFolder ? (node.color || 'var(--accent)') : 'var(--text-3)', 14)}
+              <span class="text-[var(--text-2)] truncate">${node.name}</span>
+              ${node.isFavorite ? getIconSvg('heart', 'var(--accent)', 12) : ''}
+            </div>
+            <div class="w-24 text-[var(--text-3)] text-[11px]">${isFolder ? '--' : node.size}</div>
+            <div class="w-32 text-[var(--text-4)] text-[11px]">${node.date || '--'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function updateBreadcrumbs() {
+    const target = document.getElementById('explorer-breadcrumbs');
+    let html = `<button onclick="navigateTo('root')" class="hover:text-[var(--accent)] font-mono cursor-pointer bg-white/5 px-2 py-1 rounded border border-[var(--border)]">root_node</button>`;
+    if (activeDirId !== 'root') {
+      const current = fileSystemNodes.find(n => n.id === activeDirId);
+      if (current) {
+        if (current.parentId !== 'root') {
+          const parent = fileSystemNodes.find(n => n.id === current.parentId);
+          if (parent) html += `<span class="text-[var(--text-4)]">/</span><button onclick="navigateTo('${parent.id}')" class="hover:text-white cursor-pointer text-[var(--text-3)]">${parent.name}</button>`;
+        }
+        html += `<span class="text-[var(--text-4)]">/</span><span class="text-[var(--accent)] font-bold bg-[var(--accent-soft)] border border-[var(--accent-soft)] px-2 py-1 rounded">${current.name}</span>`;
+      }
+    }
+    target.innerHTML = html;
+  }
+
+  function selectNode(id) {
+    document.querySelectorAll('#explorer-canvas > div').forEach(el => el.classList.remove('selected'));
+    const el = document.getElementById(`node-${id}`);
+    if (el) el.classList.add('selected');
+    selectedNodeId = id;
+    renderDetailPanel(id);
+    document.getElementById('explorer-download-btn').disabled = false;
+  }
+
+  function handleNodeOpen(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    if (node.type === 'folder') navigateTo(node.id);
+    else {
+      if (['mp4', 'mkv', 'webm'].includes(node.extension)) openPlayer(id);
+      if (['mp3', 'flac', 'wav'].includes(node.extension)) playMusicTrack(id);
+    }
+  }
+
+  function navigateTo(id) {
+    activeDirId = id;
+    switchView('explorer');
+    renderExplorer();
+  }
+
+  function renderDetailPanel(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    const target = document.getElementById('explorer-detail-target');
+    if (!node) return;
+    const isFolder = node.type === 'folder';
+    const parent = fileSystemNodes.find(n => n.id === node.parentId);
+    const hash = Math.random().toString(36).substring(2, 12);
+    const childCount = isFolder ? fileSystemNodes.filter(n => n.parentId === node.id).length : 0;
+    target.innerHTML = `
+      <div class="space-y-4">
+        <div class="p-4 bg-black/50 border border-[var(--border)] rounded-xl flex flex-col items-center text-center relative overflow-hidden">
+          ${node.thumbnail ? `<img src="${node.thumbnail}" class="w-full aspect-[16/10] object-cover rounded-lg mb-2 border border-[var(--border)]" />` : 
+            `<div class="w-14 h-14 rounded-xl bg-white/5 flex items-center justify-center my-4">${getIconSvg(isFolder ? (node.icon || 'folder') : getFileIcon(node.extension), 'var(--text-2)', 24)}</div>`}
+          <h4 class="text-[12px] font-mono font-bold text-white tracking-tight break-all w-full mt-2">${node.name}</h4>
+          <p class="text-[9px] font-mono text-[var(--text-4)] uppercase tracking-widest mt-1.5 bg-white/5 px-2 py-0.5 rounded border border-[var(--border)]">${isFolder ? 'Data Cluster' : `.${node.extension} Node`}</p>
+        </div>
+        <div class="space-y-2 text-[11px] border-y border-[var(--border)] py-4 font-mono">
+          <div class="flex justify-between"><span class="text-[var(--text-4)]">Byte Allocation</span><span class="text-white font-bold">${isFolder ? 'Dynamic' : node.size}</span></div>
+          <div class="flex justify-between"><span class="text-[var(--text-4)]">Node ID</span><span class="text-[var(--accent)] font-bold">${node.id}</span></div>
+          <div class="flex justify-between"><span class="text-[var(--text-4)]">Parent Path</span><span class="text-[var(--text-3)] truncate ml-2">${parent ? parent.name : 'root'}</span></div>
+          <div class="flex justify-between"><span class="text-[var(--text-4)]">Lifecycle</span><span class="text-[var(--text-3)]">${node.date || '2024-06-18'}</span></div>
+          ${isFolder ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">Child Nodes</span><span class="text-[var(--text-3)]">${childCount}</span></div>` : ''}
+          ${!isFolder ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">MIME Hash</span><span class="text-[var(--text-3)] truncate w-32 text-right">SHA256-${hash}</span></div>` : ''}
+          ${node.codec ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">Codec</span><span class="text-[var(--text-3)]">${node.codec}</span></div>` : ''}
+          ${node.res ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">Resolution</span><span class="text-[var(--text-3)]">${node.res}</span></div>` : ''}
+          ${node.bitrate ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">Bitrate</span><span class="text-[var(--text-3)]">${node.bitrate}</span></div>` : ''}
+          ${node.duration ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">Duration</span><span class="text-[var(--text-3)]">${node.duration}</span></div>` : ''}
+          ${node.artist ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">Artist</span><span class="text-[var(--text-3)]">${node.artist}</span></div>` : ''}
+          ${node.album ? `<div class="flex justify-between"><span class="text-[var(--text-4)]">Album</span><span class="text-[var(--text-3)] truncate ml-2">${node.album}</span></div>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${(!isFolder && ['mp4', 'mkv', 'webm'].includes(node.extension)) ? `
+            <button onclick="openPlayer('${node.id}')" class="btn-primary w-full py-2.5 rounded-lg text-[12.5px] font-medium flex items-center justify-center gap-2">
+              <svg viewBox="0 0 24 24" fill="currentColor" class="w-3 h-3"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play Media
+            </button>
+          ` : ''}
+          ${(!isFolder && ['mp3', 'flac', 'wav'].includes(node.extension)) ? `
+            <button onclick="playMusicTrack('${node.id}')" class="btn-primary w-full py-2.5 rounded-lg text-[12.5px] font-medium flex items-center justify-center gap-2">
+              <svg viewBox="0 0 24 24" fill="currentColor" class="w-3 h-3"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> Play Audio
+            </button>
+          ` : ''}
+          ${isFolder ? `
+            <button onclick="uploadToFolder('${node.id}')" class="btn-primary w-full py-2.5 rounded-lg text-[12.5px] font-medium flex items-center justify-center gap-2">
+              ${getIconSvg('download', 'white', 14)} Upload to this Folder
+            </button>
+          ` : ''}
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="promptRename('${node.id}')" class="btn-ghost py-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5 font-mono">
+              ${getIconSvg('edit', 'currentColor', 12)} Rename
+            </button>
+            <button onclick="promptMove('${node.id}')" class="btn-ghost py-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5 font-mono">
+              ${getIconSvg('move', 'currentColor', 12)} Move
+            </button>
+          </div>
+          ${!isFolder ? `
+          <button onclick="downloadNode('${node.id}')" class="btn-ghost w-full py-2 rounded-lg text-[12px] flex items-center justify-center gap-2 font-mono">
+            ${getIconSvg('download', 'currentColor', 14)} Download Payload
+          </button>
+          ` : ''}
+          <button onclick="toggleFavorite('${node.id}')" class="btn-ghost w-full py-2 rounded-lg text-[12px] flex items-center justify-center gap-2 font-mono">
+            ${getIconSvg('heart', node.isFavorite ? 'var(--accent)' : 'currentColor', 14)} ${node.isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+          </button>
+          <button onclick="deleteNode('${node.id}')" class="btn-ghost w-full py-2 rounded-lg text-[12px] flex items-center justify-center gap-2 font-mono text-[var(--accent)] hover:bg-[var(--accent-soft)]">
+            ${getIconSvg('trash', 'var(--accent)', 14)} Delete Node
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function toggleFavorite(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (node) { 
+      node.isFavorite = !node.isFavorite; 
+      renderAll(); 
+      showToast(`${node.isFavorite ? 'Added to' : 'Removed from'} favorites`, 'success');
+    }
+  }
+
+  function renderMedia() {
+    const moviesTarget = document.getElementById('media-movies');
+    const animeTarget = document.getElementById('media-anime');
+    const movies = fileSystemNodes.filter(n => n.parentId === 'root-movies' && n.type === 'file');
+    moviesTarget.innerHTML = movies.map(m => `
+      <div oncontextmenu="showContextMenu(event, '${m.id}')" onclick="openMovieModal('${m.id}')" class="poster cursor-pointer group">
+        <div class="relative aspect-[2/3] rounded-xl overflow-hidden bg-white/5">
+          ${m.thumbnail ? `<img src="${m.thumbnail}" class="w-full h-full object-cover poster-img opacity-80" alt="">` : ''}
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-60"></div>
+          ${m.isFavorite ? `<div class="absolute top-2 left-2 text-[var(--accent)]">${getIconSvg('heart', 'var(--accent)', 14)}</div>` : ''}
+          <div class="absolute top-2 right-2 badge bg-black/60 backdrop-blur text-white/80">4K HDR</div>
+          <div class="poster-overlay absolute inset-0 bg-black/40 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-full bg-[var(--accent)] flex items-center justify-center">
+              <svg viewBox="0 0 24 24" fill="white" class="w-5 h-5 ml-0.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2.5">
+          <div class="text-[12.5px] font-medium truncate">${m.name}</div>
+          <div class="text-[10px] font-mono text-[var(--text-3)] mt-0.5 flex justify-between"><span>${m.year || 'RAW'}</span><span>${m.size}</span></div>
+        </div>
+      </div>
+    `).join('');
+
+    const animeFolders = fileSystemNodes.filter(n => n.parentId === 'root-anime' && n.type === 'folder');
+    animeTarget.innerHTML = animeFolders.map(a => {
+      const epCount = fileSystemNodes.filter(n => n.parentId === a.id && n.type === 'file').length;
+      return `
+      <div oncontextmenu="showContextMenu(event, '${a.id}')" onclick="navigateTo('${a.id}')" class="poster cursor-pointer group">
+        <div class="relative aspect-[2/3] rounded-xl overflow-hidden bg-gradient-to-br from-zinc-900 to-black p-5 flex flex-col justify-between items-center text-center">
+          <div class="w-12 h-12 rounded-2xl bg-[var(--warning)]/5 border border-[var(--warning)]/10 flex items-center justify-center mt-12 group-hover:scale-110 transition-transform duration-300">
+            ${getIconSvg('sparkles', 'var(--warning)', 24)}
+          </div>
+          <div class="w-full">
+            <p class="font-bold text-[12px] text-white truncate w-full">${a.name}</p>
+            <span class="text-[9px] font-mono text-[var(--warning)] bg-[var(--warning)]/10 border border-[var(--warning)]/20 px-2 py-0.5 rounded-md mt-2 inline-block">${epCount} EPS</span>
+          </div>
+        </div>
+      </div>
+    `;}).join('');
+  }
+
+  function renderAudio() {
+    const target = document.getElementById('audio-list');
+    currentMusicQueue = fileSystemNodes.filter(n => n.parentId === 'root-music' && n.type === 'file');
+    target.innerHTML = currentMusicQueue.map((t, i) => `
+      <div oncontextmenu="showContextMenu(event, '${t.id}')" onclick="selectAudioTrack('${t.id}')" ondblclick="playMusicTrack('${t.id}')" class="queue-item grid grid-cols-12 gap-4 px-3 py-3 items-center rounded-lg cursor-pointer text-[12px] font-mono ${currentMusicIndex === i ? 'playing' : ''}" id="audio-row-${t.id}">
+        <div class="col-span-1 text-[var(--text-4)]">${String(i + 1).padStart(2, '0')}</div>
+        <div class="col-span-6 flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded bg-gradient-to-br from-purple-600 to-blue-500 flex items-center justify-center flex-shrink-0 relative">
+            ${currentMusicIndex === i && !document.getElementById('audio-element').paused ? `
+              <div class="flex items-end h-4 gap-0.5">
+                <span class="equalizer-bar" style="animation-delay: 0s"></span>
+                <span class="equalizer-bar" style="animation-delay: 0.2s"></span>
+                <span class="equalizer-bar" style="animation-delay: 0.4s"></span>
+              </div>
+            ` : `<svg viewBox="0 0 24 24" fill="white" class="w-3 h-3"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`}
+          </div>
+          <div class="min-w-0">
+            <div class="text-[12.5px] truncate text-white">${t.name.split('.')[0]}</div>
+            <div class="text-[10px] text-[var(--text-4)] truncate">${t.artist || 'Unknown Artist'}</div>
+          </div>
+        </div>
+        <div class="col-span-3 text-[var(--text-3)] truncate hidden sm:block">${t.album || 'Lossless Vault'}</div>
+        <div class="col-span-2 text-right text-[var(--text-3)] flex items-center justify-end gap-2">
+          <span class="text-[10px]">${t.duration || '--'}</span>
+          <button onclick="event.stopPropagation(); showContextMenu(event, '${t.id}')" class="text-[var(--text-4)] hover:text-white opacity-0 group-hover:opacity-100">⋮</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function selectAudioTrack(id) {
+    document.querySelectorAll('.queue-item').forEach(el => el.classList.remove('playing'));
+    const el = document.getElementById(`audio-row-${id}`);
+    if (el) el.classList.add('playing');
+    selectedNodeId = id;
+  }
+
+  function renderPipelines() {
+    const target = document.getElementById('pipelines-grid');
+    target.innerHTML = pipelineDaemons.map(d => {
+      const points = d.speedHistory.map((val, i) => `${i * 12.5},${40 - (val / 150) * 30}`).join(' ');
+      const statusColor = d.status === 'active' ? 'var(--success)' : 'var(--text-3)';
+      return `
+        <div class="glass-2 p-5 rounded-2xl flex flex-col justify-between space-y-4">
+          <div class="flex justify-between items-start">
+            <div class="space-y-1 max-w-[75%]">
+              <div class="flex items-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full live-dot" style="background: ${statusColor}"></span>
+                <span class="text-[9px] font-mono font-bold bg-[var(--accent-soft)] border border-[var(--accent-soft)] px-2 py-0.5 rounded text-[var(--accent)] tracking-wide uppercase">${d.type}</span>
+              </div>
+              <h4 class="text-[13px] font-bold text-white truncate font-mono pt-1">${d.target}</h4>
+              <p class="text-[10px] text-[var(--text-4)] font-mono">Engine: ${d.engine}</p>
+            </div>
+            <div class="text-right font-mono text-[11px]">
+              <p class="text-[var(--success)] font-bold flex items-center gap-1 justify-end">${d.status === 'active' ? d.speed : 'PAUSED'}</p>
+              <p class="text-[10px] text-[var(--text-4)] mt-0.5">ETA: ${d.eta}</p>
+            </div>
+          </div>
+          <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="w-full h-16 bg-black/20 rounded-lg border border-[var(--border)] p-1">
+            <path d="M0,40 L0,${40 - (d.speedHistory[0] / 150) * 30} ${points} L100,40 Z" fill="rgba(239,68,68,0.1)"></path>
+            <path d="M0,${40 - (d.speedHistory[0] / 150) * 30} ${points}" fill="none" stroke="var(--accent)" stroke-width="1.5"></path>
+          </svg>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-[10px] font-mono text-[var(--text-3)]">
+              <span>Ingestion Progress</span>
+              <span class="font-bold text-white">${d.progress.toFixed(1)}% · ${d.downloaded} / ${d.size}</span>
+            </div>
+            <div class="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-[var(--border)]">
+              <div class="h-full bg-gradient-to-r from-[var(--accent)] via-[var(--warning)] to-[var(--success)] rounded-full transition-all" style="width: ${d.progress}%"></div>
+            </div>
+            <div class="flex justify-between items-center pt-2 text-[9px] font-mono text-[var(--text-4)]">
+              <div class="flex gap-3">
+                <span>Peers: <span class="text-white">${d.peers}</span></span>
+                <span>Seeds: <span class="text-white">${d.seeds}</span></span>
+              </div>
+              <div class="flex gap-1">
+                <button onclick="togglePipeline('${d.id}')" class="hover:text-[var(--warning)] transition-colors bg-white/5 px-2 py-0.5 rounded border border-[var(--border)]">${d.status === 'active' ? 'PAUSE' : 'RESUME'}</button>
+                <button onclick="killPipeline('${d.id}')" class="hover:text-[var(--accent)] transition-colors bg-white/5 px-2 py-0.5 rounded border border-[var(--border)]">KILL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Update stats
+    const activePipes = pipelineDaemons.filter(p => p.status === 'active');
+    const totalSpeed = activePipes.reduce((sum, p) => sum + parseFloat(p.speed), 0);
+    document.getElementById('pipe-total-speed').textContent = totalSpeed.toFixed(1) + ' MB/s';
+    document.getElementById('pipe-active-count').textContent = pipelineDaemons.length;
+    document.getElementById('pipe-total-peers').textContent = pipelineDaemons.reduce((sum, p) => sum + p.peers, 0);
+    document.getElementById('pipe-max-eta').textContent = activePipes.length > 0 ? activePipes[0].eta : '—';
+  }
+
+  function togglePipeline(id) {
+    const d = pipelineDaemons.find(p => p.id === id);
+    if (d) {
+      d.status = d.status === 'active' ? 'paused' : 'active';
+      renderPipelines();
+      showToast(`Pipeline ${d.status === 'active' ? 'resumed' : 'paused'}`, 'info');
+    }
+  }
+
+  function killPipeline(id) {
+    pipelineDaemons = pipelineDaemons.filter(p => p.id !== id);
+    renderPipelines();
+    showToast('Pipeline terminated', 'success');
+  }
+
+  function renderDashboard() {
+    const cw = document.getElementById('continue-watching');
+    const ra = document.getElementById('recently-added');
+    
+    const recent = fileSystemNodes.filter(n => n.isRecent && n.type === 'file' && ['mp4', 'mkv'].includes(n.extension)).slice(0, 8);
+    cw.innerHTML = recent.map(item => `
+      <div onclick="openPlayer('${item.id}')" class="poster flex-shrink-0 w-[200px] cursor-pointer group">
+        <div class="relative aspect-video rounded-xl overflow-hidden bg-white/5">
+          ${item.thumbnail ? `<img src="${item.thumbnail}" class="w-full h-full object-cover poster-img" alt="">` : `<div class="w-full h-full bg-gradient-to-br from-zinc-800 to-zinc-900"></div>`}
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+          <div class="absolute bottom-0 inset-x-0 p-3">
+            <div class="text-[12px] font-medium truncate text-white">${item.name}</div>
+            <div class="text-[10px] font-mono text-[var(--text-3)] mt-0.5">${item.size} · ${item.duration || ''}</div>
+          </div>
+          <div class="poster-overlay absolute inset-0 bg-black/40 flex items-center justify-center">
+            <div class="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center">
+              <svg viewBox="0 0 24 24" fill="white" class="w-4 h-4 ml-0.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    
+    const recentlyAdded = fileSystemNodes.filter(n => n.type === 'file' && ['mp4', 'mkv'].includes(n.extension)).slice(0, 10);
+    ra.innerHTML = recentlyAdded.map(item => `
+      <div onclick="${['mp4', 'mkv'].includes(item.extension) ? `openPlayer('${item.id}')` : `openMovieModal('${item.id}')`}" class="poster flex-shrink-0 w-[140px] cursor-pointer group">
+        <div class="relative aspect-[2/3] rounded-xl overflow-hidden bg-white/5">
+          ${item.thumbnail ? `<img src="${item.thumbnail}" class="w-full h-full object-cover poster-img" alt="">` : `<div class="w-full h-full bg-gradient-to-br from-zinc-800 to-zinc-900"></div>`}
+          <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+          ${item.isFavorite ? `<div class="absolute top-2 left-2 text-[var(--accent)]">${getIconSvg('heart', 'var(--accent)', 12)}</div>` : ''}
+          <div class="poster-overlay absolute inset-0 bg-black/40 flex items-center justify-center">
+            <div class="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center">
+              <svg viewBox="0 0 24 24" fill="white" class="w-4 h-4 ml-0.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2">
+          <div class="text-[12px] font-medium truncate">${item.name}</div>
+          <div class="text-[10px] font-mono text-[var(--text-3)] mt-0.5">${item.size}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ============ VIDEO PLAYER ============
+  function openPlayer(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    currentVideoNode = node;
+    
+    document.getElementById('player-filename').innerText = node.name + '.' + (node.extension || 'mp4');
+    document.getElementById('player-info-title').innerText = node.name;
+    document.getElementById('player-info-meta').innerText = `${node.codec || 'HEVC'} · ${node.res || '3840x2160'} · ${node.size}`;
+    document.getElementById('player-quality').innerText = node.res ? node.res.includes('2160') ? '4K HDR' : '1080p' : '4K HDR';
+    document.getElementById('player-overlay').classList.add('active');
+    
+    const video = document.getElementById('video-element');
+    
+    // Use sample videos that actually work
+    const sampleVideos = [
+      'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720p/Big_Buck_Bunny_720p_10s_1MB.mp4',
+      'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720p/Big_Buck_Bunny_720p_1s_1MB.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+    ];
+    
+    // Pick a video based on the node id to vary content
+    const hash = node.id.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+    video.src = sampleVideos[hash % sampleVideos.length];
+    
+    video.load();
+    video.play().then(() => {
+      updateVideoPlayIcon(true);
+      document.getElementById('video-center-play').style.opacity = '0';
+    }).catch(err => {
+      console.log('Autoplay prevented:', err);
+      updateVideoPlayIcon(false);
+      document.getElementById('video-center-play').style.opacity = '1';
+    });
+
+    const siblings = fileSystemNodes.filter(n => n.parentId === node.parentId && n.type === 'file' && ['mp4', 'mkv'].includes(n.extension));
+    const epTarget = document.getElementById('player-episodes');
+    epTarget.innerHTML = siblings.map((sib, i) => `
+      <div onclick="openPlayer('${sib.id}')" class="p-2.5 ${sib.id === node.id ? 'bg-[var(--accent-soft)] border-[var(--accent)]/40' : 'glass hover:border-white/20'} rounded-xl flex items-center gap-3 cursor-pointer text-[11px] transition-all font-mono">
+        <span class="text-[var(--text-4)] text-[10px]">${String(i + 1).padStart(2, '0')}</span>
+        <span class="truncate ${sib.id === node.id ? 'text-white font-bold' : 'text-[var(--text-3)]'}">${sib.name}</span>
+        ${sib.id === node.id ? '<span class="ml-auto text-[var(--accent)]">▶</span>' : ''}
+      </div>
+    `).join('');
+  }
+
+  function updateVideoPlayIcon(isPlaying) {
+    const icon = document.getElementById('vid-play-icon');
+    if (isPlaying) {
+      icon.outerHTML = `<svg id="vid-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+    } else {
+      icon.outerHTML = `<svg id="vid-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+    }
+  }
+
+  function openMovieModal(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    document.getElementById('movie-modal-bg').src = node.thumbnail || '';
+    document.getElementById('movie-modal-title').innerText = node.name;
+    document.getElementById('movie-modal-meta').innerText = `${node.year || '2024'} · ${node.duration || '166 min'} · ${node.res || '4K HDR'} · ${node.size}`;
+    document.getElementById('movie-modal-synopsis').innerText = node.synopsis || 'No synopsis available.';
+    document.getElementById('movie-modal-codec').innerText = node.codec || 'HEVC';
+    document.getElementById('movie-modal-res').innerText = node.res || '3840x2160';
+    document.getElementById('movie-modal-bitrate').innerText = node.bitrate || '12.4 Mbps';
+    document.getElementById('movie-modal-audio').innerText = node.audio || 'Dolby Atmos';
+    document.getElementById('movie-modal-play').onclick = () => {
+      document.getElementById('movie-modal').classList.remove('active');
+      openPlayer(id);
+    };
+    document.getElementById('movie-modal-download').onclick = () => downloadNode(id);
+    document.getElementById('movie-modal-edit').onclick = () => { document.getElementById('movie-modal').classList.remove('active'); promptRename(id); };
+    document.getElementById('movie-modal-delete').onclick = () => { document.getElementById('movie-modal').classList.remove('active'); deleteNode(id); };
+    document.getElementById('movie-modal').classList.add('active');
+  }
+
+  // ============ MUSIC PLAYER ============
+  function playMusicTrack(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    
+    currentMusicIndex = currentMusicQueue.findIndex(t => t.id === id);
+    if (currentMusicIndex === -1) {
+      currentMusicQueue = fileSystemNodes.filter(n => n.parentId === 'root-music' && n.type === 'file');
+      currentMusicIndex = currentMusicQueue.findIndex(t => t.id === id);
+    }
+
+    const title = node.name.split('.')[0];
+    document.getElementById('music-title').innerText = title;
+    document.getElementById('music-album').innerText = `${node.artist || 'Unknown'} · ${node.size}`;
+    document.getElementById('np-title').innerText = title;
+    document.getElementById('np-artist').innerText = `${node.artist || 'Unknown Artist'} · ${node.album || 'Single'}`;
+    document.getElementById('music-player').classList.add('active');
+    
+    const audio = document.getElementById('audio-element');
+    
+    // Use working audio samples
+    const audioSamples = [
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3',
+      'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3'
+    ];
+    
+    const hash = node.id.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+    audio.src = audioSamples[hash % audioSamples.length];
+    
+    audio.play().then(() => {
+      updateMusicPlayIcon(true);
+    }).catch(err => {
+      console.log('Audio play error:', err);
+      showToast('Could not load audio stream', 'error');
+    });
+    
+    renderAudio();
+    showToast(`Playing: ${title}`, 'success');
+  }
+
+  function updateMusicPlayIcon(isPlaying) {
+    const icon = document.getElementById('music-play-icon');
+    const npIcon = document.getElementById('np-play-icon');
+    if (isPlaying) {
+      icon.outerHTML = `<svg id="music-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+      if (npIcon) npIcon.outerHTML = `<svg id="np-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+      document.getElementById('visualizer').style.opacity = '1';
+      document.getElementById('music-note-icon').style.opacity = '0';
+    } else {
+      icon.outerHTML = `<svg id="music-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 ml-0.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+      if (npIcon) npIcon.outerHTML = `<svg id="np-play-icon" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 ml-0.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+      document.getElementById('visualizer').style.opacity = '0';
+      document.getElementById('music-note-icon').style.opacity = '1';
+    }
+  }
+
+  function playNextMusic() {
+    if (currentMusicQueue.length === 0) return;
+    let nextIndex;
+    if (isShuffle) {
+      nextIndex = Math.floor(Math.random() * currentMusicQueue.length);
+    } else {
+      nextIndex = currentMusicIndex + 1;
+      if (nextIndex >= currentMusicQueue.length) nextIndex = 0;
+    }
+    playMusicTrack(currentMusicQueue[nextIndex].id);
+  }
+
+  function playPrevMusic() {
+    if (currentMusicQueue.length === 0) return;
+    let prevIndex = currentMusicIndex - 1;
+    if (prevIndex < 0) prevIndex = currentMusicQueue.length - 1;
+    playMusicTrack(currentMusicQueue[prevIndex].id);
+  }
+
+  // ============ FILE OPS ============
+  function showContextMenu(e, nodeId) {
+    e.preventDefault(); e.stopPropagation();
+    const node = fileSystemNodes.find(n => n.id === nodeId);
+    if (!node) return;
+    contextMenuNode = node;
+    const menu = document.getElementById('context-menu');
+    let items = [];
+    
+    if (node.type === 'folder') {
+      items.push({ label: 'Open Cluster', icon: 'open', action: () => navigateTo(node.id) });
+      items.push({ label: 'Download Archive', icon: 'download', action: () => downloadNode(node.id) });
+      items.push({ label: 'Upload Here', icon: 'download', action: () => uploadToFolder(node.id) });
+      items.push({ label: 'Rename Cluster', icon: 'edit', action: () => promptRename(node.id) });
+      items.push({ label: 'Move Cluster', icon: 'move', action: () => promptMove(node.id) });
+      items.push({ type: 'sep' });
+      items.push({ label: 'Delete Cluster', icon: 'trash', danger: true, action: () => deleteNode(node.id) });
+    } else {
+      if (['mp4', 'mkv', 'webm'].includes(node.extension)) {
+        items.push({ label: 'Play Media', icon: 'play', action: () => openPlayer(node.id) });
+      } else if (['mp3', 'flac', 'wav'].includes(node.extension)) {
+        items.push({ label: 'Play Audio', icon: 'play', action: () => playMusicTrack(node.id) });
+      } else {
+        items.push({ label: 'Open File', icon: 'open', action: () => showToast('No native viewer for .' + node.extension, 'info') });
+      }
+      items.push({ label: 'Download File', icon: 'download', action: () => downloadNode(node.id) });
+      items.push({ label: 'Rename File', icon: 'edit', action: () => promptRename(node.id) });
+      items.push({ label: 'Move File', icon: 'move', action: () => promptMove(node.id) });
+      items.push({ label: 'Copy File', icon: 'copy', action: () => copyNode(node.id) });
+      items.push({ type: 'sep' });
+      items.push({ label: node.isFavorite ? 'Remove from Favorites' : 'Add to Favorites', icon: 'heart', action: () => toggleFavorite(node.id) });
+      items.push({ label: 'View Details', icon: 'info', action: () => { selectNode(node.id); switchView('explorer'); } });
+      items.push({ type: 'sep' });
+      items.push({ label: 'Delete File', icon: 'trash', danger: true, action: () => deleteNode(node.id) });
+    }
+    menu.innerHTML = items.map(item => {
+      if (item.type === 'sep') return `<div class="ctx-sep"></div>`;
+      return `<div class="ctx-item ${item.danger ? 'danger' : ''}" onclick="window._execCtxAction('${item.label.replace(/'/g, "\\'")}')">
+        ${getIconSvg(item.icon, item.danger ? 'var(--accent)' : 'var(--text-3)', 14)}
+        <span>${item.label}</span>
+      </div>`;
+    }).join('');
+    
+    window._ctxActions = {};
+    items.forEach(item => {
+      if (item.action) window._ctxActions[item.label] = item.action;
+    });
+    
+    let x = e.clientX, y = e.clientY;
+    menu.style.left = `${x}px`; menu.style.top = `${y}px`;
+    menu.classList.add('active');
+    setTimeout(() => {
+      const rect = menu.getBoundingClientRect();
+      if (rect.right > window.innerWidth) menu.style.left = `${x - rect.width}px`;
+      if (rect.bottom > window.innerHeight) menu.style.top = `${y - rect.height}px`;
+    }, 0);
+  }
+
+  window._execCtxAction = (label) => {
+    if (window._ctxActions && window._ctxActions[label]) {
+      window._ctxActions[label]();
+    }
+    document.getElementById('context-menu').classList.remove('active');
+  };
+
+  document.addEventListener('click', () => document.getElementById('context-menu').classList.remove('active'));
+  document.addEventListener('contextmenu', (e) => {
+    if (!e.target.closest('#explorer-canvas') && !e.target.closest('.poster') && !e.target.closest('#audio-list') && !e.target.closest('.queue-item')) {
+      document.getElementById('context-menu').classList.remove('active');
+    }
+  });
+
+  function promptRename(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    showModal('Rename Node', `
+      <label class="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">New Name</label>
+      <input type="text" id="modal-input" value="${node.name}" class="w-full bg-black/40 border border-[var(--border)] rounded-lg px-3 py-2 text-[13px] font-mono focus:outline-none focus:border-[var(--accent)]">
+    `, () => {
+      const val = document.getElementById('modal-input').value.trim();
+      if (val) { 
+        node.name = sanitizeFilename(val); 
+        renderAll(); 
+        showToast(`Renamed to ${node.name}`, 'success');
+        logToConsole(`[fs_ops] Renamed ${id} to ${node.name}`, 'success'); 
+      }
+    });
+  }
+
+  function promptMove(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    const folders = fileSystemNodes.filter(n => n.type === 'folder' && n.id !== id && n.parentId !== id);
+    showModal('Move Node', `
+      <label class="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">Select Destination Cluster</label>
+      <div class="space-y-1 max-h-60 overflow-y-auto">
+        ${folders.map(f => `
+          <div onclick="window.selectMoveTarget('${f.id}')" id="move-target-${f.id}" class="p-2.5 rounded-lg hover:bg-[var(--surface-hover)] cursor-pointer text-[12px] flex items-center gap-2 font-mono border border-transparent hover:border-[var(--border)]">
+            ${getIconSvg(f.icon || 'folder', f.color || 'var(--text-3)', 14)}
+            <span>${f.name}</span>
+          </div>
+        `).join('')}
+      </div>
+    `, () => {
+      if (window._moveTarget) {
+        node.parentId = window._moveTarget;
+        renderAll();
+        showToast(`Moved to new location`, 'success');
+        logToConsole(`[fs_ops] Moved ${id} to ${window._moveTarget}`, 'success');
+        window._moveTarget = null;
+      }
+    });
+  }
+
+  window.selectMoveTarget = (id) => {
+    window._moveTarget = id;
+    document.querySelectorAll('[id^="move-target-"]').forEach(el => el.classList.remove('bg-[var(--accent-soft)]', 'border-[var(--accent)]/40'));
+    const el = document.getElementById(`move-target-${id}`);
+    if (el) el.classList.add('bg-[var(--accent-soft)]', 'border-[var(--accent)]/40');
+  };
+
+  function copyNode(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    const copy = { ...node, id: `copy-${Date.now()}`, name: node.name + '_copy' };
+    fileSystemNodes.push(copy);
+    renderAll();
+    showToast(`Copied as ${copy.name}`, 'success');
+  }
+
+  function deleteNode(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    showModal('Delete Node', `
+      <p class="text-[12.5px] text-[var(--text-2)]">Are you sure you want to permanently delete <span class="font-mono text-white">"${node.name}"</span>?</p>
+      <p class="text-[10px] font-mono text-[var(--text-4)] mt-3">This action cannot be undone. Block allocation will be freed.</p>
+    `, () => {
+      const idsToDelete = [id];
+      let changed = true;
+      while(changed) {
+        changed = false;
+        fileSystemNodes.forEach(n => {
+          if (idsToDelete.includes(n.parentId) && !idsToDelete.includes(n.id)) {
+            idsToDelete.push(n.id);
+            changed = true;
+          }
+        });
+      }
+      fileSystemNodes = fileSystemNodes.filter(n => !idsToDelete.includes(n.id));
+      renderAll();
+      showToast(`Deleted ${idsToDelete.length} node(s)`, 'success');
+      logToConsole(`[fs_ops] Deleted ${idsToDelete.length} nodes from ${id}`, 'warn');
+    });
+  }
+
+  function downloadNode(id) {
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    const isFolder = node.type === 'folder';
+    const payload = isFolder 
+      ? `NXr Vault Folder Archive\nFolder: ${node.name}\nContents: ${fileSystemNodes.filter(n => n.parentId === id).length} items\nExported: ${new Date().toISOString()}`
+      : `NXr Vault Dummy Payload\nFile: ${node.name}\nSize: ${node.size}\nHash: ${Math.random()}\nDownloaded: ${new Date().toISOString()}`;
+    
+    const blob = new Blob([payload], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = node.name + (isFolder ? '.zip' : (node.extension ? '.' + node.extension : '.txt'));
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast(`Downloading ${isFolder ? 'archive for ' : ''}${node.name}`, 'success');
+    logToConsole(`[fs_ops] Downloaded ${node.name} to local client`, 'success');
+  }
+
+  function uploadToFolder(folderId) {
+    activeDirId = folderId;
+    switchView('explorer');
+    document.getElementById('file-input').click();
+  }
+
+  // ============ MODAL ============
+  function showModal(title, bodyHtml, onConfirm) {
+    document.getElementById('modal-title').innerText = title;
+    document.getElementById('modal-body').innerHTML = bodyHtml;
+    document.getElementById('modal-overlay').classList.add('active');
+    const confirmBtn = document.getElementById('modal-confirm');
+    const cancelBtn = document.getElementById('modal-cancel');
+    const newConfirm = confirmBtn.cloneNode(true);
+    confirmBtn.parentNode.replaceChild(newConfirm, confirmBtn);
+    const newCancel = cancelBtn.cloneNode(true);
+    cancelBtn.parentNode.replaceChild(newCancel, cancelBtn);
+    newConfirm.addEventListener('click', () => {
+      onConfirm();
+      document.getElementById('modal-overlay').classList.remove('active');
+    });
+    newCancel.addEventListener('click', () => {
+      document.getElementById('modal-overlay').classList.remove('active');
+    });
+    setTimeout(() => {
+      const input = document.getElementById('modal-input');
+      if (input) { input.focus(); input.select(); }
+    }, 100);
+  }
+
+  // ============ UPLOAD LOGIC ============
+  function handleFiles(files) {
+    if (!files.length) return;
+    let uploadCount = 0;
+    Array.from(files).forEach(file => {
+      const ext = file.name.split('.').pop().toLowerCase();
+      const newNode = {
+        id: `upl-${Date.now()}-${uploadCount}`,
+        name: sanitizeFilename(file.name),
+        type: 'file',
+        extension: ext,
+        parentId: activeDirId,
+        size: formatBytes(file.size),
+        date: new Date(file.lastModified).toISOString().split('T')[0],
+        isFavorite: false,
+        isRecent: true,
+        thumbnail: ['mp4', 'mkv', 'webm'].includes(ext) ? `https://picsum.photos/seed/${file.name}${Date.now()}/400/600` : '',
+        artist: ['mp3', 'flac', 'wav'].includes(ext) ? 'Unknown Artist' : undefined,
+        album: ['mp3', 'flac', 'wav'].includes(ext) ? 'Uploaded' : undefined,
+        duration: ['mp3', 'flac', 'wav'].includes(ext) ? '--:--' : undefined
+      };
+      logToConsole(`[ingest] Receiving ${file.name} (${formatBytes(file.size)})...`, 'warn');
+      setTimeout(() => {
+        fileSystemNodes.push(newNode);
+        renderAll();
+        logToConsole(`[ingest] Successfully allocated ${file.name} to ${activeDirId}.`, 'success');
+      }, 400 + uploadCount * 200);
+      uploadCount++;
+    });
+    showToast(`Uploading ${files.length} file(s)...`, 'info');
+    document.getElementById('file-input').value = '';
+  }
+
+  // ============ SETTINGS ============
+  function renderSettings() {
+    const target = document.getElementById('settings-content');
+    const tabs = {
+      system: {
+        title: 'ZFS Pool Matrix',
+        subtitle: 'Core filesystem configuration flags',
+        items: [
+          { type: 'toggle', label: 'Deduplication Matrix', desc: 'Block-level dedup across storage pool', value: false },
+          { type: 'toggle', label: 'Samba Net Share Node', desc: 'SMB/CIFS broadcast on 192.168.1.42', value: true },
+          { type: 'toggle', label: 'Hardware Transcoding', desc: 'Use Intel QuickSync / NVENC when available', value: true },
+          { type: 'toggle', label: 'Auto Library Scan', desc: 'Scan every 6 hours for new media', value: true },
+          { type: 'slider', label: 'Bitrate Cap (LAN)', desc: 'Maximum streaming bitrate', min: 10, max: 100, value: 80, unit: 'Mbps' },
+          { type: 'select', label: 'Default Transcode Profile', desc: 'Profile used for hardware transcoding', options: ['NVENC HEVC', 'NVENC H264', 'QuickSync HEVC', 'Software x264'] }
+        ]
+      },
+      playback: {
+        title: 'Playback Engine',
+        subtitle: 'Default player behavior',
+        items: [
+          { type: 'toggle', label: 'Auto-play Next Episode', desc: 'Continue to next episode after 10s', value: true },
+          { type: 'toggle', label: 'Skip Intro Detection', desc: 'Show skip button during intros', value: true },
+          { type: 'toggle', label: 'Auto-resume', desc: 'Resume from last watched position', value: true },
+          { type: 'toggle', label: 'Hardware Acceleration', desc: 'Use GPU for video decoding', value: true },
+          { type: 'select', label: 'Default Subtitle Track', desc: 'Auto-select based on history', options: ['English', 'Japanese', 'Spanish', 'French', 'None'] },
+          { type: 'select', label: 'Default Audio Track', desc: 'Preferred audio language', options: ['English', 'Japanese', 'Original'] },
+          { type: 'slider', label: 'Default Volume', desc: 'Starting volume for new sessions', min: 0, max: 100, value: 80, unit: '%' }
+        ]
+      },
+      network: {
+        title: 'Network Matrix',
+        subtitle: 'Remote access and bandwidth',
+        items: [
+          { type: 'toggle', label: 'Remote Access', desc: 'Expose vault on nxr.example.com', value: false },
+          { type: 'toggle', label: 'UPnP Port Forwarding', desc: 'Automatically configure router ports', value: true },
+          { type: 'toggle', label: 'HTTPS Only', desc: 'Force secure connections', value: true },
+          { type: 'slider', label: 'Remote Bitrate Cap', desc: 'Max bitrate for remote clients', min: 5, max: 50, value: 20, unit: 'Mbps' },
+          { type: 'select', label: 'DNS Provider', desc: 'DNS resolution service', options: ['Cloudflare', 'Google', 'Quad9', 'Custom'] }
+        ]
+      },
+      appearance: {
+        title: 'Visual Interface',
+        subtitle: 'Theme and display preferences',
+        items: [
+          { type: 'color', label: 'Accent Color', desc: 'Used across the interface', value: '#ef4444' },
+          { type: 'select', label: 'Density', desc: 'UI element spacing', options: ['Compact', 'Normal', 'Spacious'] },
+          { type: 'toggle', label: 'Reduce Motion', desc: 'Minimize animations', value: false },
+          { type: 'toggle', label: 'Show Thumbnails', desc: 'Display preview images in lists', value: true },
+          { type: 'toggle', label: 'Ambient Effects', desc: 'Background gradient lighting', value: true }
+        ]
+      },
+      storage: {
+        title: 'Storage Volumes',
+        subtitle: 'ZFS pool and disk management',
+        items: [
+          { type: 'info', label: 'Total Pool Size', value: '16.00 TB' },
+          { type: 'info', label: 'Used Space', value: '11.68 TB (73%)' },
+          { type: 'info', label: 'Free Space', value: '4.32 TB' },
+          { type: 'info', label: 'Disk Count', value: '4 × 4TB WD Red Pro' },
+          { type: 'info', label: 'RAID Level', value: 'RAID-Z2' },
+          { type: 'toggle', label: 'Auto Scrub', desc: 'Monthly integrity check', value: true },
+          { type: 'toggle', label: 'Snapshot Schedule', desc: 'Daily snapshots at 3 AM', value: true },
+          { type: 'toggle', label: 'Compression', desc: 'ZSTD level-3 compression', value: true }
+        ]
+      },
+      about: {
+        title: 'System Information',
+        subtitle: 'NXr Vault version details',
+        items: [
+          { type: 'info', label: 'Version', value: '5.0.0 (build 4128)' },
+          { type: 'info', label: 'Kernel', value: '6.8.0-nxr-vault' },
+          { type: 'info', label: 'FFmpeg', value: '6.1.1 with HEVC NVDEC' },
+          { type: 'info', label: 'Database', value: 'SQLite 3.45.1 · 247 MB' },
+          { type: 'info', label: 'Node.js', value: 'v20.11.0 LTS' },
+          { type: 'info', label: 'ZFS', value: '2.2.4' },
+          { type: 'info', label: 'Uptime', value: '47d 12h 08m' }
+        ]
+      }
+    };
+    
+    const section = tabs[currentSettingsTab];
+    let html = `<div class="rounded-2xl glass-2 p-6">
+      <div class="font-serif text-xl mb-1">${section.title}</div>
+      <div class="text-[12px] text-[var(--text-3)] mb-5">${section.subtitle}</div>
+      <div class="space-y-4">`;
+    
+    section.items.forEach(item => {
+      if (item.type === 'toggle') {
+        html += `
+          <div class="flex items-center justify-between py-2 border-b border-[var(--border)]">
+            <div>
+              <div class="text-[13px]">${item.label}</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-0.5">${item.desc}</div>
+            </div>
+            <label class="toggle"><input type="checkbox" ${item.value ? 'checked' : ''}><span class="toggle-slider"></span></label>
+          </div>`;
+      } else if (item.type === 'slider') {
+        html += `
+          <div class="flex items-center justify-between py-2 border-b border-[var(--border)]">
+            <div>
+              <div class="text-[13px]">${item.label}</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-0.5">${item.desc}</div>
+            </div>
+            <div class="flex items-center gap-3">
+              <input type="range" min="${item.min}" max="${item.max}" value="${item.value}" class="media-slider w-32">
+              <span class="text-[12px] font-mono w-20 text-right">${item.value} ${item.unit}</span>
+            </div>
+          </div>`;
+      } else if (item.type === 'select') {
+        html += `
+          <div class="flex items-center justify-between py-2 border-b border-[var(--border)]">
+            <div>
+              <div class="text-[13px]">${item.label}</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-0.5">${item.desc}</div>
+            </div>
+            <select class="bg-[var(--surface)] border border-[var(--border)] rounded-md px-3 py-1.5 text-[12px] font-mono cursor-pointer">
+              ${item.options.map(o => `<option ${o === item.value ? 'selected' : ''}>${o}</option>`).join('')}
+            </select>
+          </div>`;
+      } else if (item.type === 'color') {
+        html += `
+          <div class="flex items-center justify-between py-2 border-b border-[var(--border)]">
+            <div>
+              <div class="text-[13px]">${item.label}</div>
+              <div class="text-[11px] text-[var(--text-3)] mt-0.5">${item.desc}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="w-6 h-6 rounded-full bg-[#ef4444] ring-2 ring-white/30" onclick="changeAccent('#ef4444')"></button>
+              <button class="w-6 h-6 rounded-full bg-[#f59e0b]" onclick="changeAccent('#f59e0b')"></button>
+              <button class="w-6 h-6 rounded-full bg-[#10b981]" onclick="changeAccent('#10b981')"></button>
+              <button class="w-6 h-6 rounded-full bg-[#3b82f6]" onclick="changeAccent('#3b82f6')"></button>
+              <button class="w-6 h-6 rounded-full bg-[#a855f7]" onclick="changeAccent('#a855f7')"></button>
+            </div>
+          </div>`;
+      } else if (item.type === 'info') {
+        html += `
+          <div class="flex items-center justify-between py-2 border-b border-[var(--border)]">
+            <span class="text-[13px] text-[var(--text-3)] font-mono">${item.label}</span>
+            <span class="text-[13px] font-mono">${item.value}</span>
+          </div>`;
+      }
+    });
+    
+    html += `</div></div>`;
+    target.innerHTML = html;
+  }
+
+  window.changeAccent = (color) => {
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-soft', color + '1a');
+    showToast('Accent color updated', 'success');
+  };
+
+  // ============ EVENT LISTENERS ============
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (item.dataset.view) switchView(item.dataset.view);
+      if (item.dataset.filter) {
+        const filter = item.dataset.filter;
+        switchView('explorer');
+        const canvas = document.getElementById('explorer-canvas');
+        const filtered = fileSystemNodes.filter(n => n.type === 'file' && ((filter === 'favorite' && n.isFavorite) || (filter === 'recent' && n.isRecent)));
+        document.getElementById('explorer-breadcrumbs').innerHTML = `<span class="text-[var(--accent)] font-mono font-bold bg-white/5 px-2 py-1 rounded border border-[var(--border)]">FILTERED: ${filter.toUpperCase()}</span>`;
+        canvas.className = "lg:col-span-8 p-4 min-h-[500px] grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 content-start";
+        canvas.innerHTML = filtered.map(node => `
+          <div oncontextmenu="showContextMenu(event, '${node.id}')" onclick="selectNode('${node.id}')" ondblclick="handleNodeOpen('${node.id}')" id="node-${node.id}" class="glass-item p-4 rounded-xl flex flex-col items-center text-center cursor-pointer">
+            <div class="w-14 h-14 flex items-center justify-center mb-3">
+              ${node.thumbnail ? `<img src="${node.thumbnail}" class="w-full h-full object-cover rounded-lg border border-[var(--border)]" />` : `<div class="w-12 h-12 rounded-lg bg-white/5 flex items-center justify-center">${getIconSvg(getFileIcon(node.extension), 'var(--text-3)', 24)}</div>`}
+            </div>
+            <span class="text-[12px] font-medium text-white truncate w-full px-1">${node.name}</span>
+            <span class="text-[9px] text-[var(--text-4)] mt-1 font-mono">${node.size}</span>
+          </div>
+        `).join('');
+      }
+    });
+  });
+
+  document.getElementById('grid-view').addEventListener('click', () => {
+    explorerLayout = 'grid';
+    document.getElementById('grid-view').classList.add('bg-[var(--accent-soft)]', 'text-[var(--accent)]');
+    document.getElementById('grid-view').classList.remove('text-[var(--text-3)]');
+    document.getElementById('list-view').classList.remove('bg-[var(--accent-soft)]', 'text-[var(--accent)]');
+    document.getElementById('list-view').classList.add('text-[var(--text-3)]');
+    renderExplorer();
+  });
+  document.getElementById('list-view').addEventListener('click', () => {
+    explorerLayout = 'list';
+    document.getElementById('list-view').classList.add('bg-[var(--accent-soft)]', 'text-[var(--accent)]');
+    document.getElementById('list-view').classList.remove('text-[var(--text-3)]');
+    document.getElementById('grid-view').classList.remove('bg-[var(--accent-soft)]', 'text-[var(--accent)]');
+    document.getElementById('grid-view').classList.add('text-[var(--text-3)]');
+    renderExplorer();
+  });
+
+  // Settings tabs
+  document.querySelectorAll('.settings-tab').forEach(tab => {
+    tab.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.settings-tab').forEach(t => {
+        t.classList.remove('active', 'bg-[var(--accent-soft)]', 'text-[var(--accent)]');
+        t.classList.add('text-[var(--text-3)]');
+      });
+      tab.classList.add('active', 'bg-[var(--accent-soft)]', 'text-[var(--accent)]');
+      tab.classList.remove('text-[var(--text-3)]');
+      currentSettingsTab = tab.dataset.tab;
+      renderSettings();
+    });
+  });
+
+  // Video Player Logic
+  const video = document.getElementById('video-element');
+  
+  document.getElementById('player-close').addEventListener('click', () => {
+    video.pause();
+    video.src = '';
+    document.getElementById('player-overlay').classList.remove('active');
+  });
+  
+  document.getElementById('vid-play-btn').addEventListener('click', toggleVideoPlay);
+  document.getElementById('video-center-play-btn').addEventListener('click', toggleVideoPlay);
+  
+  function toggleVideoPlay() {
+    if (video.paused) {
+      video.play();
+      updateVideoPlayIcon(true);
+      document.getElementById('video-center-play').style.opacity = '0';
+    } else {
+      video.pause();
+      updateVideoPlayIcon(false);
+      document.getElementById('video-center-play').style.opacity = '1';
+    }
+  }
+  
+  video.addEventListener('timeupdate', () => {
+    const percent = (video.currentTime / video.duration) * 100 || 0;
+    document.getElementById('vid-progress').style.width = percent + '%';
+    document.getElementById('vid-seek').value = percent;
+    document.getElementById('vid-current-time').innerText = formatTime(video.currentTime);
+    document.getElementById('vid-duration').innerText = formatTime(video.duration);
+  });
+  
+  video.addEventListener('progress', () => {
+    if (video.buffered.length > 0) {
+      const buffered = (video.buffered.end(video.buffered.length - 1) / video.duration) * 100;
+      document.getElementById('vid-buffer').style.width = buffered + '%';
+    }
+  });
+  
+  video.addEventListener('ended', () => {
+    updateVideoPlayIcon(false);
+    document.getElementById('video-center-play').style.opacity = '1';
+  });
+  
+  document.getElementById('vid-seek').addEventListener('input', (e) => {
+    video.currentTime = (e.target.value / 100) * video.duration;
+  });
+  
+  document.getElementById('vid-volume').addEventListener('input', (e) => {
+    video.volume = e.target.value;
+    video.muted = e.target.value == 0;
+    updateVolumeIcon();
+  });
+  
+  document.getElementById('vid-mute-btn').addEventListener('click', () => {
+    video.muted = !video.muted;
+    updateVolumeIcon();
+  });
+  
+  function updateVolumeIcon() {
+    const icon = document.getElementById('vid-volume-icon');
+    if (video.muted || video.volume === 0) {
+      icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+    } else {
+      icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>`;
+    }
+  }
+  
+  document.getElementById('vid-speed').addEventListener('change', (e) => {
+    video.playbackRate = parseFloat(e.target.value);
+    showToast(`Speed: ${e.target.value}x`, 'info');
+  });
+  
+  document.getElementById('vid-skip-back').addEventListener('click', () => {
+    video.currentTime = Math.max(0, video.currentTime - 10);
+  });
+  
+  document.getElementById('vid-skip-fwd').addEventListener('click', () => {
+    video.currentTime = Math.min(video.duration, video.currentTime + 10);
+  });
+  
+  document.getElementById('vid-prev-btn').addEventListener('click', () => {
+    if (currentVideoNode) {
+      const siblings = fileSystemNodes.filter(n => n.parentId === currentVideoNode.parentId && n.type === 'file' && ['mp4', 'mkv'].includes(n.extension));
+      const idx = siblings.findIndex(s => s.id === currentVideoNode.id);
+      if (idx > 0) openPlayer(siblings[idx - 1].id);
+    }
+  });
+  
+  document.getElementById('vid-next-btn').addEventListener('click', () => {
+    if (currentVideoNode) {
+      const siblings = fileSystemNodes.filter(n => n.parentId === currentVideoNode.parentId && n.type === 'file' && ['mp4', 'mkv'].includes(n.extension));
+      const idx = siblings.findIndex(s => s.id === currentVideoNode.id);
+      if (idx < siblings.length - 1) openPlayer(siblings[idx + 1].id);
+    }
+  });
+  
+  let isLooping = false;
+  document.getElementById('vid-loop').addEventListener('click', (e) => {
+    isLooping = !isLooping;
+    video.loop = isLooping;
+    e.currentTarget.style.color = isLooping ? 'var(--accent)' : '';
+    showToast(`Loop ${isLooping ? 'enabled' : 'disabled'}`, 'info');
+  });
+  
+  document.getElementById('vid-subtitle').addEventListener('click', (e) => {
+    e.currentTarget.style.color = e.currentTarget.style.color === 'rgb(239, 68, 68)' ? '' : 'rgb(239, 68, 68)';
+    showToast('Subtitles toggled (demo)', 'info');
+  });
+  
+  document.getElementById('vid-pip').addEventListener('click', async () => {
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else {
+        await video.requestPictureInPicture();
+      }
+    } catch (err) {
+      showToast('PiP not supported', 'error');
+    }
+  });
+  
+  document.getElementById('vid-fullscreen').addEventListener('click', () => {
+    const player = document.getElementById('player-overlay');
+    if (!document.fullscreenElement) {
+      player.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // Video keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (!document.getElementById('player-overlay').classList.contains('active')) return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    
+    switch(e.key) {
+      case ' ':
+      case 'k':
+        e.preventDefault();
+        toggleVideoPlay();
+        break;
+      case 'ArrowLeft':
+        e.preventDefault();
+        video.currentTime = Math.max(0, video.currentTime - 5);
+        break;
+      case 'ArrowRight':
+        e.preventDefault();
+        video.currentTime = Math.min(video.duration, video.currentTime + 5);
+        break;
+      case 'j':
+        video.currentTime = Math.max(0, video.currentTime - 10);
+        break;
+      case 'l':
+        video.currentTime = Math.min(video.duration, video.currentTime + 10);
+        break;
+      case 'f':
+        document.getElementById('vid-fullscreen').click();
+        break;
+      case 'm':
+        document.getElementById('vid-mute-btn').click();
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        video.volume = Math.min(1, video.volume + 0.1);
+        document.getElementById('vid-volume').value = video.volume;
+        break;
+      case 'ArrowDown':
+        e.preventDefault();
+        video.volume = Math.max(0, video.volume - 0.1);
+        document.getElementById('vid-volume').value = video.volume;
+        break;
+    }
+  });
+
+  // Music Player Logic
+  const audio = document.getElementById('audio-element');
+  
+  document.getElementById('music-play-btn').addEventListener('click', toggleMusicPlay);
+  document.getElementById('np-play').addEventListener('click', toggleMusicPlay);
+  
+  function toggleMusicPlay() {
+    if (!audio.src) {
+      if (currentMusicQueue.length > 0) {
+        playMusicTrack(currentMusicQueue[0].id);
+      }
+      return;
+    }
+    if (audio.paused) {
+      audio.play();
+      updateMusicPlayIcon(true);
+    } else {
+      audio.pause();
+      updateMusicPlayIcon(false);
+    }
+  }
+  
+  audio.addEventListener('timeupdate', () => {
+    const progress = (audio.currentTime / audio.duration) * 100 || 0;
+    document.getElementById('music-progress').style.width = progress + '%';
+    document.getElementById('np-progress').style.width = progress + '%';
+    document.getElementById('music-time').innerText = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+    document.getElementById('np-current-time').innerText = formatTime(audio.currentTime);
+    document.getElementById('np-total-time').innerText = formatTime(audio.duration);
+  });
+  
+  audio.addEventListener('ended', () => {
+    if (isRepeat) {
+      audio.currentTime = 0;
+      audio.play();
+    } else {
+      playNextMusic();
+    }
+  });
+  
+  document.getElementById('music-seek-container').addEventListener('click', (e) => {
+    if (!audio.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    audio.currentTime = percent * audio.duration;
+  });
+  
+  document.getElementById('np-progress-bar').addEventListener('click', (e) => {
+    if (!audio.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    audio.currentTime = percent * audio.duration;
+  });
+  
+  document.getElementById('music-volume').addEventListener('input', (e) => {
+    audio.volume = e.target.value;
+  });
+  
+  document.getElementById('np-volume').addEventListener('input', (e) => {
+    audio.volume = e.target.value;
+    document.getElementById('music-volume').value = e.target.value;
+  });
+  
+  document.getElementById('music-next-btn').addEventListener('click', playNextMusic);
+  document.getElementById('np-next').addEventListener('click', playNextMusic);
+  document.getElementById('music-prev-btn').addEventListener('click', playPrevMusic);
+  document.getElementById('np-prev').addEventListener('click', playPrevMusic);
+  
+  document.getElementById('music-shuffle-btn').addEventListener('click', (e) => {
+    isShuffle = !isShuffle;
+    e.currentTarget.style.color = isShuffle ? 'var(--accent)' : '';
+    showToast(`Shuffle ${isShuffle ? 'on' : 'off'}`, 'info');
+  });
+  
+  document.getElementById('np-shuffle').addEventListener('click', (e) => {
+    isShuffle = !isShuffle;
+    e.currentTarget.style.color = isShuffle ? 'var(--accent)' : '';
+    document.getElementById('music-shuffle-btn').style.color = isShuffle ? 'var(--accent)' : '';
+  });
+  
+  document.getElementById('music-repeat-btn').addEventListener('click', (e) => {
+    isRepeat = !isRepeat;
+    e.currentTarget.style.color = isRepeat ? 'var(--accent)' : '';
+    showToast(`Repeat ${isRepeat ? 'on' : 'off'}`, 'info');
+  });
+  
+  document.getElementById('np-repeat').addEventListener('click', (e) => {
+    isRepeat = !isRepeat;
+    e.currentTarget.style.color = isRepeat ? 'var(--accent)' : '';
+    document.getElementById('music-repeat-btn').style.color = isRepeat ? 'var(--accent)' : '';
+  });
+  
+  document.getElementById('music-close-btn').addEventListener('click', () => {
+    audio.pause();
+    audio.src = '';
+    document.getElementById('music-player').classList.remove('active');
+    currentMusicIndex = -1;
+    renderAudio();
+  });
+  
+  document.getElementById('music-queue-btn').addEventListener('click', () => {
+    renderQueue();
+    document.getElementById('queue-modal').classList.add('active');
+  });
+  
+  document.getElementById('queue-close').addEventListener('click', () => {
+    document.getElementById('queue-modal').classList.remove('active');
+  });
+  
+  function renderQueue() {
+    const target = document.getElementById('queue-list');
+    target.innerHTML = currentMusicQueue.map((t, i) => `
+      <div onclick="playMusicTrack('${t.id}')" class="queue-item p-3 rounded-lg cursor-pointer flex items-center gap-3 ${i === currentMusicIndex ? 'playing' : ''}">
+        <span class="text-[var(--text-4)] font-mono text-[11px] w-6">${String(i + 1).padStart(2, '0')}</span>
+        <div class="flex-1 min-w-0">
+          <div class="text-[12.5px] truncate ${i === currentMusicIndex ? 'text-[var(--accent)] font-bold' : 'text-white'}">${t.name.split('.')[0]}</div>
+          <div class="text-[10px] font-mono text-[var(--text-4)] truncate">${t.artist || 'Unknown'}</div>
+        </div>
+        <span class="text-[10px] font-mono text-[var(--text-4)]">${t.duration || '--'}</span>
+      </div>
+    `).join('');
+  }
+  
+  document.getElementById('audio-shuffle-all').addEventListener('click', () => {
+    if (currentMusicQueue.length === 0) return;
+    isShuffle = true;
+    const randomIdx = Math.floor(Math.random() * currentMusicQueue.length);
+    playMusicTrack(currentMusicQueue[randomIdx].id);
+  });
+
+  // Movie Modal Logic
+  document.getElementById('movie-modal-close').addEventListener('click', () => {
+    document.getElementById('movie-modal').classList.remove('active');
+  });
+
+  // Search Logic
+  const searchTrigger = document.getElementById('search-trigger');
+  const searchOverlay = document.getElementById('search-overlay');
+  const searchInput = document.getElementById('search-input');
+  searchTrigger.addEventListener('click', () => {
+    searchOverlay.classList.add('active');
+    setTimeout(() => searchInput.focus(), 50);
+  });
+  searchOverlay.addEventListener('click', (e) => {
+    if (e.target === searchOverlay) searchOverlay.classList.remove('active');
+  });
+  searchInput.addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    const target = document.getElementById('search-results');
+    if (!q) { target.innerHTML = ''; return; }
+    const matches = fileSystemNodes.filter(n => n.name.toLowerCase().includes(q));
+    if (matches.length === 0) {
+      target.innerHTML = `<div class="p-4 text-center font-mono text-[11px] text-[var(--text-4)]">No index match allocations found.</div>`;
+    } else {
+      target.innerHTML = matches.map(node => `
+        <div onclick="searchSelect('${node.id}')" class="p-2.5 hover:bg-[var(--surface-hover)] rounded-lg flex items-center justify-between text-[12px] cursor-pointer transition-all font-mono">
+          <div class="flex items-center gap-3 truncate">
+            ${getIconSvg(node.type === 'folder' ? 'folder' : getFileIcon(node.extension), node.type === 'folder' ? 'var(--warning)' : 'var(--text-3)', 14)}
+            <span class="text-[var(--text-2)] truncate">${node.name}</span>
+          </div>
+          <span class="text-[9px] font-bold bg-white/5 text-[var(--text-3)] border border-[var(--border)] px-1.5 py-0.5 rounded uppercase">${node.type === 'folder' ? 'DIR' : node.extension}</span>
+        </div>
+      `).join('');
+    }
+  });
+
+  function searchSelect(id) {
+    searchOverlay.classList.remove('active');
+    searchInput.value = '';
+    document.getElementById('search-results').innerHTML = '';
+    const node = fileSystemNodes.find(n => n.id === id);
+    if (!node) return;
+    if (node.type === 'folder') navigateTo(node.id);
+    else { navigateTo(node.parentId); setTimeout(() => selectNode(id), 100); }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      searchOverlay.classList.add('active');
+      setTimeout(() => searchInput.focus(), 50);
+    }
+    if (e.key === 'Escape') {
+      searchOverlay.classList.remove('active');
+      document.getElementById('player-overlay').classList.remove('active');
+      document.getElementById('modal-overlay').classList.remove('active');
+      document.getElementById('movie-modal').classList.remove('active');
+      document.getElementById('queue-modal').classList.remove('active');
+      document.getElementById('context-menu').classList.remove('active');
+    }
+  });
+
+  document.getElementById('sidebar-toggle').addEventListener('click', () => {
+    document.querySelector('.sidebar').classList.toggle('open');
+    document.getElementById('sidebar-overlay').classList.toggle('active');
+  });
+  document.getElementById('sidebar-close').addEventListener('click', () => {
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('active');
+  });
+  document.getElementById('sidebar-overlay').addEventListener('click', () => {
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('active');
+  });
+
+  function logToConsole(msg, type = 'info') {
+    const console = document.getElementById('kernel-console');
+    const color = type === 'error' ? 'var(--accent)' : type === 'warn' ? 'var(--warning)' : 'var(--success)';
+    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+    console.innerHTML += `<div><span style="color: ${color}">[${time}]</span> ${msg}</div>`;
+    console.scrollTop = console.scrollHeight;
+  }
+  
+  document.getElementById('btn-scrub').addEventListener('click', () => {
+    logToConsole('[zfs_scrub] Invoking pool data sector structure integrity scan...');
+    setTimeout(() => logToConsole('[zfs_scrub] Checksum verification: 0 errors found across 1,247 blocks.'), 800);
+    showToast('Scrub initiated', 'info');
+  });
+  
+  document.getElementById('btn-flush').addEventListener('click', () => {
+    logToConsole('[vdev_cache_flush] Purging dirty cache sector frames...', 'warn');
+    setTimeout(() => logToConsole('[vdev_cache_flush] Syncing storage array allocation map. Done.'), 600);
+    showToast('Cache flushed', 'success');
+  });
+
+  document.getElementById('global-upload-btn').addEventListener('click', () => {
+    activeDirId = 'root-downloads';
+    switchView('explorer');
+    document.getElementById('file-input').click();
+  });
+  
+  document.getElementById('explorer-upload-btn').addEventListener('click', () => {
+    document.getElementById('file-input').click();
+  });
+  
+  document.getElementById('explorer-download-btn').addEventListener('click', () => {
+    if (selectedNodeId) downloadNode(selectedNodeId);
+  });
+  
+  document.getElementById('media-upload-btn').addEventListener('click', () => {
+    activeDirId = 'root-movies';
+    document.getElementById('file-input').click();
+  });
+  
+  document.getElementById('media-scan-btn').addEventListener('click', () => {
+    showToast('Scanning library...', 'info');
+    logToConsole('[scanner] Initiating full library scan...');
+    setTimeout(() => {
+      logToConsole(`[scanner] Found ${fileSystemNodes.length} nodes.`, 'success');
+      showToast(`Scan complete: ${fileSystemNodes.length} items found`, 'success');
+    }, 2000);
+  });
+  
+  document.getElementById('audio-upload-btn').addEventListener('click', () => {
+    activeDirId = 'root-music';
+    document.getElementById('file-input').click();
+  });
+  
+  document.getElementById('file-input').addEventListener('change', (e) => handleFiles(e.target.files));
+
+  document.getElementById('new-folder-btn').addEventListener('click', () => {
+    showModal('Create Cluster', `
+      <label class="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">Cluster Name</label>
+      <input type="text" id="modal-input" placeholder="New_Volume_Block" class="w-full bg-black/40 border border-[var(--border)] rounded-lg px-3 py-2 text-[13px] font-mono focus:outline-none focus:border-[var(--accent)]">
+    `, () => {
+      const val = document.getElementById('modal-input').value.trim();
+      if (val) {
+        fileSystemNodes.push({ id: `dir-${Date.now()}`, name: sanitizeFilename(val), type: 'folder', parentId: activeDirId, icon: 'folder', color: 'var(--text-3)' });
+        renderAll();
+        showToast(`Created folder: ${val}`, 'success');
+        logToConsole(`[fs_ops] Created new cluster ${val}`, 'success');
+      }
+    });
+  });
+
+  document.getElementById('add-pipeline-btn').addEventListener('click', () => {
+    showModal('Add Pipeline', `
+      <label class="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-3)] mb-2">Target File URL / Magnet Link</label>
+      <input type="text" id="modal-input" placeholder="magnet:?xt=urn:btih:..." class="w-full bg-black/40 border border-[var(--border)] rounded-lg px-3 py-2 text-[13px] font-mono focus:outline-none focus:border-[var(--accent)]">
+      <label class="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-3)] mt-4 mb-2">Pipeline Type</label>
+      <select id="modal-select" class="w-full bg-black/40 border border-[var(--border)] rounded-lg px-3 py-2 text-[13px] font-mono focus:outline-none focus:border-[var(--accent)]">
+        <option>BitTorrent Peer Ingestion</option>
+        <option>Usenet NZB Transfer</option>
+        <option>HTTP Direct Download</option>
+        <option>FTP Mirror Sync</option>
+      </select>
+    `, () => {
+      const val = document.getElementById('modal-input').value.trim();
+      const type = document.getElementById('modal-select').value;
+      if (val) {
+        const engines = {
+          'BitTorrent Peer Ingestion': 'qBittorrent Daemon v5.1',
+          'Usenet NZB Transfer': 'SABnzbd Cluster Core',
+          'HTTP Direct Download': 'Aria2 Worker Node',
+          'FTP Mirror Sync': 'LFTP Sync Engine'
+        };
+        pipelineDaemons.push({
+          id: `dmn-${Date.now()}`,
+          target: val.substring(0, 40),
+          type: type,
+          engine: engines[type],
+          size: '0 GB',
+          downloaded: '0 GB',
+          speed: '0 MB/s',
+          progress: 0,
+          eta: 'Calculating...',
+          peers: 0,
+          seeds: 0,
+          status: 'active',
+          speedHistory: [0, 0, 0, 0, 0, 0, 0, 0]
+        });
+        renderPipelines();
+        showToast('Pipeline added', 'success');
+        logToConsole(`[pipeline] Added new ingestion pipeline for ${val.substring(0, 20)}...`, 'success');
+      }
+    });
+  });
+
+  const explorerCanvas = document.getElementById('explorer-canvas');
+  ['dragenter', 'dragover'].forEach(eventName => {
+    explorerCanvas.addEventListener(eventName, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      explorerCanvas.classList.add('drop-zone-active');
+    });
+  });
+  ['dragleave', 'drop'].forEach(eventName => {
+    explorerCanvas.addEventListener(eventName, (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (eventName === 'dragleave' && e.target !== explorerCanvas) return;
+      explorerCanvas.classList.remove('drop-zone-active');
+    });
+  });
+  explorerCanvas.addEventListener('drop', (e) => {
+    handleFiles(e.dataTransfer.files);
+  });
+
+  function switchView(viewName) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === viewName));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${viewName}`));
+    document.getElementById('main-scroll').scrollTop = 0;
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebar-overlay').classList.remove('active');
+    if (viewName === 'settings') renderSettings();
+  }
+
+  function renderAll() {
+    renderSidebarTree();
+    renderExplorer();
+    renderMedia();
+    renderAudio();
+    renderPipelines();
+    renderDashboard();
+    document.getElementById('media-count').textContent = fileSystemNodes.filter(n => ['mp4', 'mkv'].includes(n.extension)).length;
+  }
+
+  // Live Telemetry Update
+  let sparkData = {
+    cpu: [18, 16, 19, 14, 17, 12, 15, 11, 14, 10, 13],
+    ram: [15, 14, 16, 13, 15, 14, 16, 13, 15, 14, 15],
+    net: [20, 8, 18, 10, 16, 6, 14, 9, 17, 11, 15]
+  };
+
+  function updateSparkline(id, data, maxVal) {
+    const path = document.getElementById(`spark-${id}`);
+    const line = document.getElementById(`spark-${id}-line`);
+    if (!path || !line) return;
+    const points = data.map((val, i) => `${i * 10},${24 - (val / maxVal) * 20}`).join(' ');
+    const d = `M0,${24 - (data[0] / maxVal) * 20} ${points} L100,24 L0,24 Z`;
+    const dLine = `M0,${24 - (data[0] / maxVal) * 20} ${points}`;
+    path.setAttribute('d', d);
+    line.setAttribute('d', dLine);
+  }
+
+  function updateTelemetry() {
+    const cpu = Math.floor(Math.random() * (48 - 18) + 18);
+    const ram = Math.floor(Math.random() * (45 - 40) + 40);
+    document.getElementById('hud-cpu').innerText = cpu + '%';
+    document.getElementById('hud-ram').innerText = ram + '%';
+    document.getElementById('mini-cpu').innerText = cpu + '%';
+    document.getElementById('mini-ram').innerText = ram + '%';
+    document.getElementById('mini-cpu-bar').style.width = cpu + '%';
+    document.getElementById('mini-ram-bar').style.width = ram + '%';
+
+    sparkData.cpu.shift(); sparkData.cpu.push(cpu);
+    sparkData.ram.shift(); sparkData.ram.push(ram + 20);
+    sparkData.net.shift(); sparkData.net.push(Math.floor(Math.random() * 40 + 10));
+
+    updateSparkline('cpu', sparkData.cpu, 60);
+    updateSparkline('ram', sparkData.ram, 60);
+    updateSparkline('net', sparkData.net, 50);
+
+    document.getElementById('dash-cpu-val').innerText = cpu + '%';
+    document.getElementById('dash-ram-val').innerText = ram + ' / 32 GB';
+    document.getElementById('dash-net-val').innerText = (sparkData.net[sparkData.net.length - 1] * 2) + ' MB/s';
+
+    pipelineDaemons.forEach(d => {
+      if (d.status === 'active') {
+        d.progress = Math.min(100, d.progress + Math.random() * 0.5);
+        const speed = Math.floor(Math.random() * 30 + 70);
+        d.speed = speed + ' MB/s';
+        d.speedHistory.shift(); d.speedHistory.push(speed);
+        d.peers = Math.floor(Math.random() * 10 + 130);
+        d.downloaded = ((d.progress / 100) * parseFloat(d.size)).toFixed(1) + ' GB';
+        if (d.progress >= 100) {
+          d.status = 'paused';
+          d.eta = 'COMPLETE';
+          showToast(`${d.target} download complete!`, 'success');
+        }
+      }
+    });
+    if (document.getElementById('view-pipelines').classList.contains('active')) {
+      renderPipelines();
+    }
+  }
+  setInterval(updateTelemetry, 2000);
+
+  // Init
+  renderAll();
+  renderSettings();
+  logToConsole('[boot] NXr Vault kernel initialized. Awaiting commands.');
+  logToConsole('[zfs] Pool "vault" is ONLINE. 4 vdevs, 1,247 blocks verified.');
+  
+  // Show welcome toast
+  setTimeout(() => showToast('NXr Vault V5.0 ready', 'success'), 500);
+</script>
+
+</body>
+</html>
